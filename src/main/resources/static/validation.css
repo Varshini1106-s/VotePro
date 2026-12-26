@@ -1,0 +1,5 @@
+.form-group input.valid { border-color:var(--green); }
+.form-group input.error-field { border-color:var(--red); }
+.field-error { display:none; margin-top:4px; font-size:.75rem; color:var(--red); }
+.field-error.show { display:block; }
+.field-count { float:right; color:rgba(245,240,232,.5); font-size:.72rem; letter-spacing:normal; }
