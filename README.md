@@ -194,59 +194,7 @@ VotePro uses MySQL 8.0 (`InnoDB`, `hibernate.ddl-auto=validate`) with versioned,
 
 ---
 
-## 8. Installation and Local Execution
-
-### Prerequisites
-- **Java Development Kit (JDK) 17**
-- **MySQL 8.0.16+** running on `localhost:3306` with the `mysql` CLI available
-- **PowerShell 5.1+ / 7+** (for the provided Windows provisioning/migration scripts)
-
-### 1. Clone the Repository
-```bash
-git clone https://github.com/Varshini1106-s/VotePro.git
-cd VotePro
-```
-
-### 2. Provision Isolated Demo & Test Databases
-Run `setup-demo.ps1` from the repository root. It creates `votepro_demo` and `votepro_test` with least-privilege database users and generates a git-ignored `.env.local.ps1` file:
-
-```powershell
-.\setup-demo.ps1 -Mysql 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe'
-```
-
-### 3. Apply Migrations (V2–V6) & Table Grants
-```powershell
-.\migrate-demo.ps1 -Mysql 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe' -Admin root
-```
-
-### 4. Configure Environment Variables
-Reference `.env.example` for required environment variables (never commit `.env.local.ps1` or real credentials):
-
-```powershell
-$env:VOTEPRO_DB_PASSWORD = "<local-demo-db-password>"
-$env:VOTEPRO_TEST_PASSWORD = "<local-test-db-password>"
-$env:VOTEPRO_ADMIN_USERNAME = "<initial-admin-username>"
-$env:VOTEPRO_ADMIN_PASSWORD = "<initial-admin-password>"
-```
-
-### 5. Build and Run
-```powershell
-. .\.env.local.ps1
-.\mvnw.cmd clean package
-java -jar target/voting-portal-0.0.1-SNAPSHOT.jar
-```
-
-### 6. Default Application Links (`127.0.0.1:8081`)
-- **Voter Homepage**: `http://127.0.0.1:8081/home.html`
-- **Voter Login**: `http://127.0.0.1:8081/index.html`
-- **Voter Registration**: `http://127.0.0.1:8081/register.html`
-- **Public Results**: `http://127.0.0.1:8081/results.html`
-- **Administrator Login**: `http://127.0.0.1:8081/admin-login.html`
-- **Administrator Console**: `http://127.0.0.1:8081/admin.html`
-
----
-
-## 9. Testing
+## 8. Testing
 
 Automated tests run against the isolated `votepro_test` schema without modifying `votepro_demo` or any historical records:
 
@@ -264,7 +212,7 @@ Automated tests run against the isolated `votepro_test` schema without modifying
 
 ---
 
-## 10. Project Structure
+## 9. Project Structure
 
 ```text
 voting-portal/
@@ -292,7 +240,7 @@ voting-portal/
 
 ---
 
-## 11. Limitations and Future Scope
+## 10. Limitations and Future Scope
 
 - **Current Scope**: VotePro is an educational and institutional demonstration platform. It uses local MySQL persistence, synthetic voter identifiers, and single-node Spring `@Scheduled` lifecycle synchronization on loopback (`127.0.0.1:8081`).
 - **Potential Future Enhancements**:
@@ -303,6 +251,6 @@ voting-portal/
 
 ---
 
-## 12. Author
+## 11. Author
 
 Developed by **[Varshini1106-s](https://github.com/Varshini1106-s)**.
