@@ -88,19 +88,15 @@ public class PublicResultsController {
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(out);
         }
 
-        List<Election> concluded = elections.findByStatusInOrderByElectionIdDesc(List.of("RESULTS_DECLARED", "CLOSED", "CANCELLED"));
-        if (!concluded.isEmpty()) {
+        List<Election> concluded = elections.findByStatusInOrderByElectionIdDesc(List.of("CLOSED", "RESULTS_DECLARED"));
+        if (!concluded.isEmpty() && "CLOSED".equals(concluded.get(0).getStatus())) {
             Election e = concluded.get(0);
-            boolean cancelled = "CANCELLED".equals(e.getStatus());
-            boolean resVisible = !cancelled && "RESULTS_DECLARED".equals(e.getStatus()) && e.isPublicResultsEnabled();
             out.put("hasElection", true);
             out.put("electionId", e.getElectionId());
             out.put("title", e.getTitle());
-            out.put("status", e.getStatus());
+            out.put("status", "CLOSED");
             out.put("minAge", e.getMinAge());
             out.put("candidateCount", 0);
-            out.put("resultsVisible", resVisible);
-            out.put("resultsUrl", resVisible ? "results.html?electionId=" + e.getElectionId() : null);
             out.put("candidates", List.of());
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(out);
         }

@@ -73,8 +73,9 @@ public class UserController {
 
     @GetMapping("/ballot/active")
     public ResponseEntity<java.util.Map<String, Object>> activeBallot(
-            @SessionAttribute(required = false) Long userId) {
-        return ResponseEntity.ok(service.getActiveBallotInfo(userId));
+            @SessionAttribute(required = false) Long userId,
+            @RequestParam(required = false) Long activeElectionId) {
+        return ResponseEntity.ok(service.getActiveBallotInfo(userId, activeElectionId));
     }
 
     @PostMapping(value = "/vote", consumes = "application/json")

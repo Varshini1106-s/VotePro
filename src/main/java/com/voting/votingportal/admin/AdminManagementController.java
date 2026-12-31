@@ -124,6 +124,32 @@ public class AdminManagementController {
         return ResponseEntity.ok(electionService.cancelElection(actor, id, body != null ? body.get("reason") : null));
     }
 
+    @GetMapping("/elections/{id}/extend-summary")
+    public ResponseEntity<Map<String, Object>> getExtendSummary(@PathVariable Long id, HttpServletRequest request) {
+        auth.requireAdmin(request);
+        return ResponseEntity.ok(electionService.getExtendPollingSummary(id));
+    }
+
+    @PostMapping("/elections/{id}/extend")
+    public ResponseEntity<Election> extendPollingTime(@PathVariable Long id,
+                                                      @RequestBody Map<String, Object> body,
+                                                      HttpServletRequest request) {
+        auth.verifyCsrf(request);
+        auth.requireWriteAdmin(request);
+        AdminUser actor = auth.requireRecentReauth(request);
+        Integer mins = null;
+        if (body != null && body.get("extensionMinutes") != null && !String.valueOf(body.get("extensionMinutes")).isBlank()) {
+            try {
+                mins = Integer.parseInt(String.valueOf(body.get("extensionMinutes")).trim());
+            } catch (NumberFormatException ex) {
+                throw new AdminException(HttpStatus.BAD_REQUEST, "INVALID_EXTENSION_INPUT", "Extension minutes must be a valid integer.");
+            }
+        }
+        String newClosesAt = body != null && body.get("newClosesAt") != null ? String.valueOf(body.get("newClosesAt")) : null;
+        String reason = body != null && body.get("reason") != null ? String.valueOf(body.get("reason")) : null;
+        return ResponseEntity.ok(electionService.extendPollingTime(actor, id, mins, newClosesAt, reason));
+    }
+
     // ── Candidates ──
     @GetMapping("/elections/{electionId}/candidates")
     public ResponseEntity<Map<String, Object>> listCandidates(

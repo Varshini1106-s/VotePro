@@ -179,6 +179,11 @@ public class ComprehensiveReportService {
         overview.put("generatedAt", IST_INSTANT_FMT.format(Instant.now()));
         overview.put("provisional", !"RESULTS_DECLARED".equals(e.getStatus()) && pub == null);
         overview.put("usingSnapshot", usingSnapshot);
+        List<AuditLog> extLogs = auditLogRepo.search(String.valueOf(electionId), "ELECTION_POLLING_EXTENDED", null,
+                org.springframework.data.domain.PageRequest.of(0, 50)).getContent().stream()
+                .filter(l -> String.valueOf(electionId).equals(l.getTargetId())).toList();
+        overview.put("pollingExtensionCount", extLogs.size());
+        overview.put("pollingExtensions", extLogs.stream().map(AuditLog::getSummary).toList());
         overview.put("historicalRollUnverified", e.isHistoricalRollUnverified());
 
         Map<String, Object> participation = new LinkedHashMap<>();
@@ -542,6 +547,7 @@ public class ComprehensiveReportService {
                     new String[]{"Description", str(ov.get("description"))},
                     new String[]{"Voting Mode / Status", str(ov.get("votingMode")) + "  ·  " + str(ov.get("electionStatus"))},
                     new String[]{"Polling Window (IST)", str(ov.get("opensAt")) + "  →  " + str(ov.get("closesAt"))},
+                    new String[]{"Polling Extensions", num(ov.get("pollingExtensionCount")) > 0 ? ov.get("pollingExtensionCount") + " extension(s) recorded" : "None"},
                     new String[]{"Result Declaration (IST)", str(ov.get("declaredAt"))}
             ));
             doc.add(ovTbl);

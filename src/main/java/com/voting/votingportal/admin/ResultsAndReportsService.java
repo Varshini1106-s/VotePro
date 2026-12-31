@@ -466,6 +466,16 @@ public class ResultsAndReportsService {
                         } catch (DocumentException ignored) {}
                     });
             doc.add(new Paragraph("Generated At: " + Instant.now().toString(), subFont));
+            List<AuditLog> extLogs = auditLogs.search(String.valueOf(electionId), "ELECTION_POLLING_EXTENDED", null,
+                    org.springframework.data.domain.PageRequest.of(0, 20)).getContent().stream()
+                    .filter(l -> String.valueOf(electionId).equals(l.getTargetId())).toList();
+            if (!extLogs.isEmpty()) {
+                doc.add(Chunk.NEWLINE);
+                doc.add(new Paragraph("Polling Extensions (" + extLogs.size() + "):", headFont));
+                for (AuditLog el : extLogs) {
+                    doc.add(new Paragraph("• " + el.getSummary() + " (By: " + el.getActorUsername() + ")", subFont));
+                }
+            }
             doc.add(Chunk.NEWLINE);
 
             PdfPTable table = new PdfPTable(5);

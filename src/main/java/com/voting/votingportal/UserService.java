@@ -166,6 +166,10 @@ public class UserService {
     }
 
     public Map<String, Object> getActiveBallotInfo(Long userId) {
+        return getActiveBallotInfo(userId, null);
+    }
+
+    public Map<String, Object> getActiveBallotInfo(Long userId, Long activeElectionId) {
         if (elections == null || candidates == null || symbols == null) {
             return Map.of("available", false);
         }
@@ -175,13 +179,13 @@ public class UserService {
 
         Optional<Election> opt = elections.findFirstByStatusOrderByElectionIdAsc("OPEN");
         if (opt.isEmpty()) {
-            return buildUnavailableBallotInfo(voterName, now);
+            return buildUnavailableBallotInfo(voterName, now, activeElectionId);
         }
         Election election = opt.get();
         boolean withinWindow = (election.getOpensAt() == null || !now.isBefore(election.getOpensAt()))
                 && (election.getClosesAt() == null || !now.isAfter(election.getClosesAt()));
         if (!withinWindow) {
-            return buildUnavailableBallotInfo(voterName, now);
+            return buildUnavailableBallotInfo(voterName, now, activeElectionId);
         }
 
         boolean alreadyVoted = false;
@@ -270,11 +274,21 @@ public class UserService {
         return res;
     }
 
-    private Map<String, Object> buildUnavailableBallotInfo(String voterName, LocalDateTime now) {
+    private Map<String, Object> buildUnavailableBallotInfo(String voterName, LocalDateTime now, Long activeElectionId) {
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("available", false);
         res.put("voterName", voterName);
         res.put("candidates", List.of());
+
+        if (activeElectionId != null) {
+            Election activeEl = elections.findById(activeElectionId).orElse(null);
+            if (activeEl != null && "CANCELLED".equals(activeEl.getStatus())) {
+                res.put("status", "CANCELLED");
+                res.put("electionId", activeEl.getElectionId());
+                res.put("title", activeEl.getTitle());
+                return res;
+            }
+        }
 
         Optional<Election> sched = elections.findFirstByStatusOrderByElectionIdAsc("SCHEDULED");
         if (sched.isPresent()) {
@@ -290,16 +304,14 @@ public class UserService {
             return res;
         }
 
-        List<Election> closedOrDeclared = elections.findByStatusInOrderByElectionIdDesc(List.of("RESULTS_DECLARED", "CLOSED", "CANCELLED"));
-        if (!closedOrDeclared.isEmpty()) {
+        List<Election> closedOrDeclared = elections.findByStatusInOrderByElectionIdDesc(List.of("CLOSED", "RESULTS_DECLARED"));
+        if (!closedOrDeclared.isEmpty() && "CLOSED".equals(closedOrDeclared.get(0).getStatus())) {
             Election e = closedOrDeclared.get(0);
-            res.put("status", e.getStatus());
+            res.put("status", "CLOSED");
             res.put("electionId", e.getElectionId());
             res.put("title", e.getTitle());
-            if (!"CANCELLED".equals(e.getStatus())) {
-                res.put("description", e.getDescription());
-                res.put("resultsPublished", "RESULTS_DECLARED".equals(e.getStatus()));
-            }
+            res.put("description", e.getDescription());
+            res.put("resultsPublished", false);
             return res;
         }
 

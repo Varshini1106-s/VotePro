@@ -120,27 +120,36 @@
         @page{size:A4 portrait;margin:12mm;}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;}.receipt-check svg{stroke-dashoffset:0!important;}}
     @media print {
-        html,body{background:#ffffff!important;color:#1F2430!important;margin:0!important;padding:0!important;height:auto!important;}
-        body > :not(#printSlip){display:none!important;}
-        #printSlip{display:block!important;max-width:680px;margin:0 auto;padding:24px 28px;background:#ffffff;color:#1F2430;border:1.5px solid #C9A84C;border-radius:10px;font-family:'DM Sans',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-        .ps-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1.5px solid #C9A84C;margin-bottom:16px;}
+        html,body{background:#ffffff!important;color:#1F2430!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important;overflow:visible!important;}
+        body::before,body::after{display:none!important;content:none!important;}
+        header,.page,.overlay,.already-voted,body > :not(#printSlip){display:none!important;}
+        #printSlip{display:block!important;position:static!important;visibility:visible!important;opacity:1!important;width:100%!important;max-width:184mm!important;margin:0 auto!important;padding:18px 22px!important;background:#ffffff!important;color:#1F2430!important;border:1.5px solid #C9A84C!important;border-radius:8px!important;box-shadow:none!important;font-family:'DM Sans',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-inside:avoid;break-inside:avoid;}
+        .ps-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1.5px solid #C9A84C;margin-bottom:14px;}
         .ps-brand{display:flex;align-items:center;gap:12px;}
-        .ps-emblem{width:40px;height:40px;border:1.5px solid #C9A84C;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;background:#FBF7EC;}
-        .ps-logo{font-family:'Playfair Display',serif;font-size:1.45rem;font-weight:900;color:#1F2430;}
-        .ps-sub{font-size:.66rem;letter-spacing:2.5px;text-transform:uppercase;color:#8A6D1B;margin-top:2px;font-weight:600;}
+        .ps-emblem{width:38px;height:38px;border:1.5px solid #C9A84C;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;background:#FBF7EC;}
+        .ps-logo{font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:900;color:#1F2430;}
+        .ps-sub{font-size:.64rem;letter-spacing:2.4px;text-transform:uppercase;color:#8A6D1B;margin-top:2px;font-weight:600;}
         .ps-title-wrap{text-align:right;}
-        .ps-title{font-family:'Playfair Display',serif;font-size:1.25rem;font-weight:700;color:#1F2430;display:flex;align-items:center;gap:8px;justify-content:flex-end;}
-        .ps-check{width:22px;height:22px;border-radius:50%;background:#E9F9EF;border:1.5px solid #2ECC71;color:#1E9E55;display:inline-flex;align-items:center;justify-content:center;}
-        .ps-section{margin-bottom:14px;border:1px solid #E8DEC0;border-radius:8px;overflow:hidden;}
-        .ps-sec-head{background:#FAF6EA;padding:7px 14px;font-size:.7rem;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#8A6D1B;border-bottom:1px solid #E8DEC0;}
-        .ps-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;padding:12px 14px;}
-        .ps-field-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.8px;color:#6B7280;margin-bottom:2px;}
-        .ps-field-val{font-size:.9rem;font-weight:600;color:#1F2430;}
+        .ps-title{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;color:#1F2430;display:flex;align-items:center;gap:8px;justify-content:flex-end;}
+        .ps-title-status{font-size:.72rem;color:#15803D;font-weight:700;margin-top:3px;letter-spacing:.4px;}
+        .ps-check{width:22px;height:22px;border-radius:50%;background:#E9F9EF;border:1.5px solid #2ECC71;color:#1E9E55;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+        .ps-section{margin-bottom:12px;border:1px solid #E8DEC0;border-radius:8px;overflow:hidden;page-break-inside:avoid;break-inside:avoid;}
+        .ps-sec-head{background:#FAF6EA;padding:6px 14px;font-size:.68rem;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:#8A6D1B;border-bottom:1px solid #E8DEC0;}
+        .ps-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;padding:10px 14px;}
+        .ps-field-label{font-size:.66rem;text-transform:uppercase;letter-spacing:.8px;color:#6B7280;margin-bottom:2px;}
+        .ps-field-val{font-size:.88rem;font-weight:600;color:#1F2430;word-break:break-word;}
         .ps-mono{font-family:'Courier Prime',monospace;}
-        .ps-status-pill{display:inline-block;padding:3px 10px;border-radius:999px;background:#EAF9F0;border:1px solid #86EFAC;color:#15803D;font-size:.8rem;font-weight:700;}
-        .ps-note{padding:0 14px 12px;font-size:.82rem;color:#374151;line-height:1.5;}
-        .ps-footer{margin-top:16px;padding-top:12px;border-top:1px solid #DFC98A;display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:#4B5563;}
-        .ps-tagline{font-family:'Playfair Display',serif;font-weight:700;color:#8A6D1B;font-size:.9rem;}
+        .ps-status-pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#EAF9F0;border:1px solid #86EFAC;color:#15803D;font-size:.78rem;font-weight:700;}
+        .ps-note{padding:10px 14px;font-size:.82rem;color:#374151;line-height:1.5;}
+        .ps-cand-card{display:flex;align-items:center;gap:14px;margin:10px 14px 6px;padding:10px 12px;border:1px solid #DFC98A;border-radius:8px;background:#FCF9F0;}
+        .ps-cand-sym{width:42px;height:42px;border-radius:8px;border:1px solid #DFC98A;background:#ffffff;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;}
+        .ps-cand-sym img,.ps-cand-sym svg{width:28px;height:28px;object-fit:contain;}
+        .ps-cand-meta{flex:1;min-width:0;}
+        .ps-cand-name{font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;color:#1F2430;}
+        .ps-cand-party{font-size:.8rem;color:#4B5563;margin-top:2px;}
+        .ps-cand-symname{font-size:.75rem;color:#8A6D1B;font-weight:600;margin-top:2px;}
+        .ps-footer{margin-top:12px;padding-top:10px;border-top:1px solid #DFC98A;display:flex;justify-content:space-between;align-items:center;font-size:.76rem;color:#4B5563;}
+        .ps-tagline{font-family:'Playfair Display',serif;font-weight:700;color:#8A6D1B;font-size:.88rem;}
     }
     </style>
 </head>
@@ -241,7 +250,9 @@
 <div class="print-slip" id="printSlip" aria-hidden="true">
     <div class="ps-head">
         <div class="ps-brand">
-            <div class="ps-emblem">🗳</div>
+            <div class="ps-emblem" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A6D1B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            </div>
             <div>
                 <div class="ps-logo">VotePro</div>
                 <div class="ps-sub">VOTING PLATFORM</div>
@@ -252,6 +263,7 @@
                 <span class="ps-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
                 <span>Voting Acknowledgement</span>
             </div>
+            <div class="ps-title-status">Participation Confirmed</div>
         </div>
     </div>
 
@@ -273,30 +285,33 @@
             <div><div class="ps-field-label">Voting Date</div><div class="ps-field-val" id="psDate">—</div></div>
             <div><div class="ps-field-label">Voting Time (IST)</div><div class="ps-field-val ps-mono" id="psTime">—</div></div>
             <div><div class="ps-field-label">Voting Mode</div><div class="ps-field-val" id="psMode">—</div></div>
+            <div><div class="ps-field-label">Participation Status</div><div><span class="ps-status-pill" id="psStatus">✓ Confirmed</span></div></div>
+            <div><div class="ps-field-label">Re-voting</div><div class="ps-field-val" id="psRevote">Blocked for this election</div></div>
         </div>
     </div>
 
-    <div class="ps-section">
-        <div class="ps-sec-head">Participation Status</div>
-        <div class="ps-grid">
-            <div><div class="ps-field-label">Participation Status</div><div><span class="ps-status-pill" id="psStatus">✓ Confirmed</span></div></div>
-            <div><div class="ps-field-label">Re-voting Restriction</div><div class="ps-field-val" id="psRevote">Blocked for this election</div></div>
-        </div>
-        <div class="ps-note" id="psConfidentiality">—</div>
+    <div class="ps-section" id="psConfidentialitySection">
+        <div class="ps-sec-head">Ballot Confidentiality</div>
+        <div class="ps-note" id="psConfidentiality">This acknowledgement confirms your participation without disclosing your selected candidate.</div>
     </div>
 
     <div class="ps-section" id="psOpenBallotSection" style="display:none;">
-        <div class="ps-sec-head">Open Ballot Demo — Recorded Selection</div>
-        <div class="ps-grid">
-            <div><div class="ps-field-label">Selected Candidate</div><div class="ps-field-val" id="psCandName">—</div></div>
-            <div><div class="ps-field-label">Party / Affiliation</div><div class="ps-field-val" id="psCandParty">—</div></div>
-            <div><div class="ps-field-label">Allocated Symbol</div><div class="ps-field-val" id="psCandSymbol">—</div></div>
+        <div class="ps-sec-head">Recorded Ballot Selection</div>
+        <div class="ps-cand-card">
+            <div class="ps-cand-sym" id="psCandSymWrap">⊘</div>
+            <div class="ps-cand-meta">
+                <div class="ps-cand-name" id="psCandName">—</div>
+                <div class="ps-cand-party" id="psCandParty">—</div>
+                <div class="ps-cand-symname" id="psCandSymbol">—</div>
+            </div>
+            <span class="ps-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
         </div>
+        <div class="ps-note" id="psOpenDisclosure">This synthetic demonstration election records individual ballot selections. This acknowledgement includes your recorded candidate choice.</div>
     </div>
 
     <div class="ps-footer">
         <div class="ps-tagline">Your Voice. Your Vote.</div>
-        <div>System-generated participation acknowledgement.</div>
+        <div>System-generated voting acknowledgement.</div>
     </div>
 </div>
 
@@ -320,6 +335,7 @@
     let syncTimer=null;
     let isSubmittingVote=false;
     let voteSubmittedSuccess=false;
+    let lastConfirmedReceipt=null;
     let ballotLoadSeq=0;
     let ballotAbortController=null;
     const symbols={NOTA:'⊘'};
@@ -414,13 +430,14 @@
         if(ballotAbortController)ballotAbortController.abort();
         ballotAbortController=new AbortController();
         try{
-            const res=await fetch('/api/ballot/active',{cache:'no-store',signal:ballotAbortController.signal});
+            const url=activeElectionId?'/api/ballot/active?activeElectionId='+encodeURIComponent(activeElectionId):'/api/ballot/active';
+            const res=await fetch(url,{cache:'no-store',signal:ballotAbortController.signal});
             if(!res.ok||seq!==ballotLoadSeq||isSubmittingVote||voteSubmittedSuccess)return;
             const data=await res.json();
             if(seq!==ballotLoadSeq||isSubmittingVote||voteSubmittedSuccess)return;
             if(data.voterName)document.getElementById('voterChip').textContent='Voter: '+data.voterName;
 
-            const sig=JSON.stringify([data.electionId,data.status,data.available,data.alreadyVoted,data.authorized,(data.candidates||[]).map(c=>c.candidateId+':'+c.name+':'+(c.symbolName||''))]);
+            const sig=JSON.stringify([data.electionId,data.status,data.available,data.alreadyVoted,data.authorized,data.closesAt,(data.candidates||[]).map(c=>c.candidateId+':'+c.name+':'+(c.symbolName||''))]);
             if(!forceRender&&sig===lastBallotSignature)return;
             lastBallotSignature=sig;
 
@@ -594,27 +611,8 @@
                 document.getElementById('recConfidentiality').textContent=receipt.confidentialityNotice||'—';
 
                 // Populate printable A4 acknowledgement slip
-                document.getElementById('psVoterName').textContent=receipt.voterName||'—';
-                document.getElementById('psVoterId').textContent=receipt.voterId||'—';
-                document.getElementById('psAadhar').textContent=receipt.aadharMasked||'—';
-                document.getElementById('psPhone').textContent=receipt.phoneMasked||'—';
-                document.getElementById('psElectionName').textContent=receipt.electionName||'—';
-                document.getElementById('psElectionId').textContent=receipt.electionId!=null?'#'+receipt.electionId:'—';
-                document.getElementById('psDate').textContent=receipt.votedAtDate||'—';
-                document.getElementById('psTime').textContent=receipt.votedAtTime||'—';
-                document.getElementById('psMode').textContent=receipt.votingMode==='OPEN_BALLOT_DEMO'?'Open Ballot Demo':'Secret Ballot';
-                document.getElementById('psStatus').textContent='✓ '+(receipt.participationStatus||'Confirmed');
-                document.getElementById('psRevote').textContent=receipt.revotingRestriction||'Blocked for this election';
-                document.getElementById('psConfidentiality').textContent=receipt.confidentialityNotice||'—';
-                const psOb=document.getElementById('psOpenBallotSection');
-                if(receipt.votingMode==='OPEN_BALLOT_DEMO'&&receipt.selectedCandidateName){
-                    psOb.style.display='block';
-                    document.getElementById('psCandName').textContent=receipt.selectedCandidateName;
-                    document.getElementById('psCandParty').textContent=receipt.selectedParty||'—';
-                    document.getElementById('psCandSymbol').textContent=receipt.selectedSymbolName||'—';
-                }else{
-                    psOb.style.display='none';
-                }
+                lastConfirmedReceipt=receipt;
+                renderPrintableSlip(receipt);
 
                 const obCard=document.getElementById('recOpenBallotCard');
                 if(receipt.votingMode==='OPEN_BALLOT_DEMO'&&receipt.selectedCandidateName){
@@ -678,7 +676,47 @@
         }catch{alert('Logout failed. Please retry.');}
     }
     function goHome(){logout('home.html');}
-    function printReceipt(){window.print();}
+    function renderPrintableSlip(receipt){
+        if(!receipt)return;
+        document.getElementById('psVoterName').textContent=receipt.voterName||'—';
+        document.getElementById('psVoterId').textContent=receipt.voterId||'—';
+        document.getElementById('psAadhar').textContent=receipt.aadharMasked||'—';
+        document.getElementById('psPhone').textContent=receipt.phoneMasked||'—';
+        document.getElementById('psElectionName').textContent=receipt.electionName||'—';
+        document.getElementById('psElectionId').textContent=receipt.electionId!=null?'#'+receipt.electionId:'—';
+        document.getElementById('psDate').textContent=receipt.votedAtDate||'—';
+        document.getElementById('psTime').textContent=receipt.votedAtTime||'—';
+        const isOpenDemo=receipt.votingMode==='OPEN_BALLOT_DEMO';
+        document.getElementById('psMode').textContent=isOpenDemo?'Open Ballot Demo':'Secret Ballot';
+        document.getElementById('psStatus').textContent='\u2713 '+(receipt.participationStatus||'Confirmed');
+        document.getElementById('psRevote').textContent=receipt.revotingRestriction||'Blocked for this election';
+
+        const psConfSec=document.getElementById('psConfidentialitySection');
+        const psOb=document.getElementById('psOpenBallotSection');
+        if(isOpenDemo&&receipt.selectedCandidateName){
+            psConfSec.style.display='none';
+            psOb.style.display='block';
+            const isNota=receipt.selectedCandidateName==='NOTA';
+            document.getElementById('psCandName').textContent=isNota?'NOTA — None of the Above':receipt.selectedCandidateName;
+            document.getElementById('psCandParty').textContent=receipt.selectedParty||(isNota?'None of the Above':'—');
+            document.getElementById('psCandSymbol').textContent='Symbol: '+(receipt.selectedSymbolName||(isNota?'NOTA':'—'));
+            document.getElementById('psCandSymWrap').innerHTML=receipt.selectedSymbolImage
+                ?`<img src="${escHtml(receipt.selectedSymbolImage)}" alt="Symbol"/>`
+                :(receipt.selectedSymbolSvg||'⊘');
+        }else{
+            psOb.style.display='none';
+            psConfSec.style.display='block';
+            document.getElementById('psConfidentiality').textContent='This acknowledgement confirms your participation without disclosing your selected candidate.';
+        }
+    }
+    function printReceipt(){
+        if(lastConfirmedReceipt)renderPrintableSlip(lastConfirmedReceipt);
+        const slip=document.getElementById('printSlip');
+        slip.setAttribute('aria-hidden','false');
+        const restore=()=>{slip.setAttribute('aria-hidden','true');};
+        window.addEventListener('afterprint',restore,{once:true});
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{window.print();}));
+    }
 </script>
 </body>
 </html>

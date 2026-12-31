@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -69,8 +70,9 @@ public class ElectionService {
         LocalDateTime now = LocalDateTime.now(IST_ZONE);
 
         // 1. Auto-close OPEN elections whose closing time has been reached
-        for (Election e : elections.findByStatusInOrderByElectionIdDesc(List.of("OPEN"))) {
-            if (e.getClosesAt() != null && !now.isBefore(e.getClosesAt())) {
+        for (Election openCand : elections.findByStatusInOrderByElectionIdDesc(List.of("OPEN"))) {
+            Election e = elections.findByIdForUpdate(openCand.getElectionId()).orElse(null);
+            if (e != null && "OPEN".equals(e.getStatus()) && e.getClosesAt() != null && !now.isBefore(e.getClosesAt())) {
                 e.setStatus("CLOSED");
                 elections.save(e);
                 audit.log("SYSTEM", null, "scheduler", "ELECTION_AUTO_CLOSED", "ELECTION",
@@ -108,6 +110,7 @@ public class ElectionService {
         }
     }
 
+    @Transactional
     public List<Election> listAll() {
         synchronizeScheduledLifecycle();
         return elections.findAllByOrderByElectionIdDesc();
@@ -118,6 +121,7 @@ public class ElectionService {
                 .orElseThrow(() -> new AdminException(HttpStatus.NOT_FOUND, "ELECTION_NOT_FOUND", "Election not found."));
     }
 
+    @Transactional
     public Election resolveActiveOrLatest() {
         synchronizeScheduledLifecycle();
         return elections.findFirstByStatusOrderByElectionIdAsc("OPEN")
@@ -339,6 +343,130 @@ public class ElectionService {
         return saved;
     }
 
+    public Map<String, Object> getExtendPollingSummary(Long id) {
+        Election e = getRequired(id);
+        LocalDateTime now = LocalDateTime.now(IST_ZONE);
+        boolean isOpen = "OPEN".equals(e.getStatus());
+        boolean expired = e.getClosesAt() != null && !now.isBefore(e.getClosesAt());
+        boolean canExtend = isOpen && !expired;
+        String blocking = null;
+        if (!isOpen) {
+            blocking = "Only OPEN elections can have polling extended (current status: " + e.getStatus() + ").";
+        } else if (expired) {
+            blocking = "Polling closing time has already passed; election cannot be extended.";
+        }
+        Long remaining = computeCountdownSeconds(e);
+
+        List<Map<String, Object>> extensions = getPollingExtensions(id);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("electionId", e.getElectionId());
+        out.put("title", e.getTitle());
+        out.put("status", e.getStatus());
+        out.put("opensAt", e.getOpensAt());
+        out.put("closesAt", e.getClosesAt());
+        out.put("nowIst", now);
+        out.put("remainingSeconds", remaining);
+        out.put("canExtend", canExtend);
+        out.put("blockingReason", blocking);
+        out.put("extensions", extensions);
+        return out;
+    }
+
+    public List<Map<String, Object>> getPollingExtensions(Long electionId) {
+        List<AuditLog> logs = auditLogs.search(String.valueOf(electionId), "ELECTION_POLLING_EXTENDED", null,
+                org.springframework.data.domain.PageRequest.of(0, 50)).getContent();
+        DateTimeFormatter istFmt = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm:ss a 'IST'", Locale.ENGLISH).withZone(IST_ZONE);
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (AuditLog l : logs) {
+            if (!String.valueOf(electionId).equals(l.getTargetId())) continue;
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("extendedAtIst", l.getCreatedAt() != null ? istFmt.format(l.getCreatedAt()) : "—");
+            row.put("actorUsername", l.getActorUsername());
+            row.put("summary", l.getSummary());
+            if (l.getDetailsJson() != null) {
+                try {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> det = new tools.jackson.databind.ObjectMapper().readValue(l.getDetailsJson(), Map.class);
+                    row.putAll(det);
+                } catch (Exception ignored) {}
+            }
+            out.add(row);
+        }
+        return out;
+    }
+
+    @Transactional
+    public Election extendPollingTime(AdminUser actor, Long id, Integer extensionMinutes, String newClosesAtStr, String reason) {
+        String cleanReason = reason == null ? "" : reason.trim();
+        if (cleanReason.length() < 3 || cleanReason.length() > 500) {
+            throw new AdminException(HttpStatus.BAD_REQUEST, "EXTENSION_REASON_REQUIRED",
+                    "A mandatory extension reason (3–500 characters) is required.");
+        }
+        Election e = elections.findByIdForUpdate(id)
+                .orElseThrow(() -> new AdminException(HttpStatus.NOT_FOUND, "ELECTION_NOT_FOUND", "Election not found."));
+        if (!"OPEN".equals(e.getStatus())) {
+            throw new AdminException(HttpStatus.CONFLICT, "ELECTION_NOT_OPEN",
+                    "Only OPEN elections can be extended (current status: " + e.getStatus() + ").");
+        }
+        LocalDateTime now = LocalDateTime.now(IST_ZONE);
+        LocalDateTime currentClose = e.getClosesAt();
+        if (currentClose != null && !now.isBefore(currentClose)) {
+            throw new AdminException(HttpStatus.CONFLICT, "POLLING_WINDOW_EXPIRED",
+                    "Polling closing time has already passed; election cannot be extended.");
+        }
+
+        LocalDateTime targetClose;
+        if (newClosesAtStr != null && !newClosesAtStr.isBlank()) {
+            targetClose = parseDateTime(newClosesAtStr.trim());
+        } else if (extensionMinutes != null && extensionMinutes > 0) {
+            LocalDateTime base = currentClose != null ? currentClose : now;
+            targetClose = base.plusMinutes(extensionMinutes);
+        } else {
+            throw new AdminException(HttpStatus.BAD_REQUEST, "INVALID_EXTENSION_INPUT",
+                    "Provide either a positive extension duration or a new closing date/time.");
+        }
+
+        if (!targetClose.isAfter(now)) {
+            throw new AdminException(HttpStatus.BAD_REQUEST, "INVALID_CLOSING_TIME",
+                    "New closing time must be in the future (IST).");
+        }
+        if (currentClose != null && !targetClose.isAfter(currentClose)) {
+            throw new AdminException(HttpStatus.BAD_REQUEST, "INVALID_CLOSING_TIME",
+                    "New closing time must be strictly later than the current closing time.");
+        }
+
+        long extendedMinutes = currentClose != null
+                ? Duration.between(currentClose, targetClose).toMinutes()
+                : Duration.between(now, targetClose).toMinutes();
+
+        DateTimeFormatter localFmt = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a 'IST'", Locale.ENGLISH);
+        String prevLabel = currentClose != null ? localFmt.format(currentClose) : "Manual (No fixed deadline)";
+        String newLabel = localFmt.format(targetClose);
+        String extendedAtIst = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm:ss a 'IST'", Locale.ENGLISH)
+                .withZone(IST_ZONE).format(Instant.now());
+
+        e.setClosesAt(targetClose);
+        Election saved = elections.save(e);
+
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("electionId", id);
+        details.put("electionTitle", e.getTitle());
+        details.put("previousClosesAt", prevLabel);
+        details.put("newClosesAt", newLabel);
+        details.put("extendedMinutes", extendedMinutes);
+        details.put("reason", cleanReason);
+        details.put("adminUsername", actor.getUsername());
+        details.put("extendedAtIst", extendedAtIst);
+
+        String detailsJson = new tools.jackson.databind.ObjectMapper().writeValueAsString(details);
+        audit.log("ADMIN", actor.getAdminId(), actor.getUsername(), "ELECTION_POLLING_EXTENDED",
+                "ELECTION", String.valueOf(id),
+                "Extended polling for \"" + e.getTitle() + "\" (#" + id + ") by " + extendedMinutes
+                        + " min (" + prevLabel + " → " + newLabel + "). Reason: " + cleanReason,
+                detailsJson);
+        return saved;
+    }
+
     public boolean isReadyToOpen(Election e, boolean throwOnError) {
         List<Candidate> activeCands = candidates.findByElectionIdAndActiveTrueOrderByDisplayOrderAscCandidateIdAsc(e.getElectionId());
         if (activeCands.size() < 2) {
@@ -375,6 +503,7 @@ public class ElectionService {
         return true;
     }
 
+    @Transactional
     public Map<String, Object> getDashboardOverview(Long electionId, ResultsAndReportsService resultsService) {
         synchronizeScheduledLifecycle();
         Election election = electionId != null ? getRequired(electionId) : resolveActiveOrLatest();

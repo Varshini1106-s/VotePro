@@ -462,6 +462,7 @@ async function renderElections() {
                   ${canWrite && (e.status === 'DRAFT' || e.status === 'SCHEDULED') ? `<button class="btn btn-ghost btn-sm" onclick="openElectionModal(${e.electionId})">Edit</button>` : ''}
                   ${canWrite && e.status === 'DRAFT' ? `<button class="btn btn-ghost btn-sm" onclick="transitionElection(${e.electionId},'SCHEDULED',this)">Schedule</button>` : ''}
                   ${canWrite && (e.status === 'DRAFT' || e.status === 'SCHEDULED') ? `<button class="btn btn-green btn-sm" onclick="transitionElection(${e.electionId},'OPEN',this)">Open Polling</button>` : ''}
+                  ${canWrite && e.status === 'OPEN' ? `<button class="btn btn-ghost btn-sm" style="border-color:rgba(201,168,76,.55);color:var(--gold2);" onclick="openExtendPollingModal(${e.electionId},this)">Extend Polling Time</button>` : ''}
                   ${canWrite && e.status === 'OPEN' ? `<button class="btn btn-ghost btn-sm" style="border-color:rgba(245,158,11,.45);color:#fbbf24;" onclick="transitionElection(${e.electionId},'CLOSED',this)">Close Polling</button>` : ''}
                   ${canWrite && (e.status === 'SCHEDULED' || e.status === 'OPEN') ? `<button class="btn btn-danger btn-sm" onclick="openCancelElectionModal(${e.electionId},this)">Cancel Election</button>` : ''}
                   ${canWrite && e.status === 'DRAFT' ? `<button class="btn btn-danger btn-sm" onclick="openDeleteDraftModal(${e.electionId},this)">Delete Draft</button>` : ''}
@@ -640,6 +641,110 @@ async function confirmCancelElection(id, btn) {
     });
     closeModal();
     toast(`Election #${id} has been cancelled.`);
+    await renderElections();
+  });
+}
+
+let extendModalBaseIso = null;
+function fmtRemainHms(secs) {
+  if (secs == null) return 'Manual (no fixed closing time)';
+  const s = Math.max(0, Number(secs));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return `${String(h).padStart(2,'0')}h ${String(m).padStart(2,'0')}m ${String(sec).padStart(2,'0')}s`;
+}
+function toLocalInputStr(dt) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+}
+function applyQuickExtend(minutes) {
+  const base = extendModalBaseIso ? new Date(extendModalBaseIso) : new Date();
+  const next = new Date(base.getTime() + minutes * 60000);
+  const inp = document.getElementById('extendNewClosesAt');
+  if (inp) {
+    inp.value = toLocalInputStr(next);
+    updateProposedExtendDisplay();
+  }
+}
+function updateProposedExtendDisplay() {
+  const val = document.getElementById('extendNewClosesAt')?.value;
+  const out = document.getElementById('extendProposedPreview');
+  if (!out) return;
+  out.textContent = val ? formatDateTime(val) : 'Select a quick option or custom date/time';
+}
+
+async function openExtendPollingModal(id, btn) {
+  await runAction(btn, 'Loading...', async () => {
+    const s = await api(`/api/admin/elections/${id}/extend-summary`);
+    extendModalBaseIso = s.closesAt || s.nowIst || null;
+    const exts = s.extensions || [];
+    openModal('Extend Polling Time — #' + s.electionId, `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;padding:12px;border-radius:10px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.08);">
+        <div><span class="muted">Election</span><div><strong>#${s.electionId} · ${esc(s.title)}</strong></div></div>
+        <div><span class="muted">Status</span><div><span class="chip ${statusChipClass(s.status)}">${esc(s.status)}</span></div></div>
+        <div><span class="muted">Current Closing Time (IST)</span><div class="mono" style="font-size:.8rem;">${esc(formatDateTime(s.closesAt, 'Manual (No fixed deadline)'))}</div></div>
+        <div><span class="muted">Remaining Polling Time</span><div class="mono" style="color:var(--gold2);">${esc(fmtRemainHms(s.remainingSeconds))}</div></div>
+      </div>
+      ${!s.canExtend ? `
+        <div style="padding:12px 14px;border-radius:10px;border:1px solid rgba(239,68,68,.4);background:rgba(239,68,68,.08);color:#fca5a5;font-size:.86rem;margin-bottom:14px;">
+          ${esc(s.blockingReason || 'This election cannot be extended.')}
+        </div>
+        <div style="display:flex;justify-content:flex-end;"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div>
+      ` : `
+        <div class="form-field">
+          <label>Quick Extension Options</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="applyQuickExtend(15)">+15 minutes</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="applyQuickExtend(30)">+30 minutes</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="applyQuickExtend(60)">+1 hour</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="applyQuickExtend(120)">+2 hours</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="applyQuickExtend(1440)">+24 hours</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Custom Closing Date &amp; Time (IST)</label>
+            <input type="datetime-local" id="extendNewClosesAt" oninput="updateProposedExtendDisplay()"/>
+          </div>
+          <div class="form-field">
+            <label>New Proposed Closing Time (IST)</label>
+            <div id="extendProposedPreview" class="mono" style="padding:10px 12px;border-radius:8px;border:1px solid rgba(201,168,76,.35);background:rgba(201,168,76,.06);color:var(--gold2);font-size:.82rem;">Select a quick option or custom date/time</div>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Mandatory Reason for Extension (min 3 characters)</label>
+          <textarea id="extendReason" rows="2" maxlength="500" placeholder="Enter administrative reason for extending polling..."></textarea>
+        </div>
+        ${exts.length ? `<div style="margin-bottom:12px;font-size:.78rem;color:var(--muted);">Prior Extensions (${exts.length}): ${esc(exts[0].summary || '')}</div>` : ''}
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+          <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-gold" onclick="confirmExtendPolling(${s.electionId},this)">Confirm Extension</button>
+        </div>
+      `}
+    `);
+  });
+}
+
+async function confirmExtendPolling(id, btn) {
+  const newClosesAt = document.getElementById('extendNewClosesAt')?.value || '';
+  const reason = (document.getElementById('extendReason')?.value || '').trim();
+  if (!newClosesAt) {
+    toast('Select a quick extension or enter a new closing date/time.', 'err');
+    return;
+  }
+  if (reason.length < 3) {
+    toast('Please enter a mandatory extension reason (at least 3 characters).', 'err');
+    return;
+  }
+  const ok = await promptReauth();
+  if (!ok) return;
+  await runAction(btn, 'Extending...', async () => {
+    await api(`/api/admin/elections/${id}/extend`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ newClosesAt, reason })
+    });
+    closeModal();
+    toast(`Polling time extended for election #${id}.`);
     await renderElections();
   });
 }

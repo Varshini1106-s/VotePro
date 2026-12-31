@@ -947,12 +947,12 @@ class AdminPortalIntegrationTests {
             assertEquals("CLOSED", closedPrev.get("status"));
             assertTrue(((List<?>) closedPrev.get("candidates")).isEmpty());
 
-            // 5. RESULTS_DECLARED with publicResultsEnabled=false -> hides results link
+            // 5. RESULTS_DECLARED -> transitions homepage preview to neutral NO_ACTIVE_ELECTION state
             sql.update("UPDATE elections SET status = 'RESULTS_DECLARED' WHERE election_id = ?", previewEid);
             var declHidden = json.readValue(send("GET", "/api/public/ballot-preview", null).body(), Map.class);
-            assertEquals("RESULTS_DECLARED", declHidden.get("status"));
-            assertEquals(false, declHidden.get("resultsVisible"));
-            assertNull(declHidden.get("resultsUrl"));
+            assertEquals("NO_ACTIVE_ELECTION", declHidden.get("status"));
+            assertEquals(false, declHidden.get("hasElection"));
+            assertTrue(((List<?>) declHidden.get("candidates")).isEmpty());
         } finally {
             sql.update("UPDATE elections SET status = ? WHERE election_id = 1", origDemoStatus);
             sql.update("UPDATE elections SET status = 'ARCHIVED' WHERE election_id = ?", previewEid);
@@ -1309,9 +1309,10 @@ class AdminPortalIntegrationTests {
             var voteAfterCancel = send("POST", "/api/vote", Map.of("electionId", openId, "candidate", "Open Cand A"));
             assertTrue(voteAfterCancel.statusCode() == 401 || voteAfterCancel.statusCode() == 409);
 
-            // Homepage preview does not expose cancelled candidates
+            // Homepage preview does not expose cancelled election or fall back to it
             var pubPreview = json.readValue(send("GET", "/api/public/ballot-preview", null).body(), Map.class);
-            assertEquals("CANCELLED", pubPreview.get("status"));
+            assertEquals("NO_ACTIVE_ELECTION", pubPreview.get("status"));
+            assertEquals(false, pubPreview.get("hasElection"));
             assertEquals(0, ((Number) pubPreview.get("candidateCount")).intValue());
 
             // Cancelled list, consolidated view, and Cancellation Summary preview/CSV/XLSX/PDF reports
@@ -1359,6 +1360,188 @@ class AdminPortalIntegrationTests {
             for (Long pOpen : prevOpenIds) {
                 sql.update("UPDATE elections SET status = 'OPEN' WHERE election_id = ?", pOpen);
             }
+        }
+    }
+
+    @Test
+    void extendPollingTimeLifecycleConcurrencyAndReports() throws Exception {
+        // Unauthenticated blocked
+        assertEquals(401, send("GET", "/api/admin/elections/1/extend-summary", null).statusCode());
+        assertEquals(403, send("POST", "/api/admin/elections/1/extend", Map.of("extensionMinutes", 30, "reason", "Unauth")).statusCode());
+
+        var login = send("POST", "/api/admin/auth/login", Map.of("username", adminUser, "password", adminPass));
+        assertEquals(200, login.statusCode());
+        csrfToken = (String) json.readValue(login.body(), Map.class).get("csrfToken");
+        assertEquals(200, send("POST", "/api/admin/auth/reauth", Map.of("password", adminPass)).statusCode());
+
+        // Create a DRAFT election and verify DRAFT cannot be extended (409)
+        var initialClose = java.time.LocalDateTime.now(ElectionService.IST_ZONE).plusMinutes(15).withNano(0);
+        long eid = ((Number) json.readValue(send("POST", "/api/admin/elections", Map.of(
+                "title", "Extend Polling Test " + adminUser,
+                "closesAt", initialClose.toString()
+        )).body(), Map.class).get("electionId")).longValue();
+        assertEquals(409, send("POST", "/api/admin/elections/" + eid + "/extend",
+                Map.of("extensionMinutes", 15, "reason", "Draft attempt")).statusCode());
+
+        // Add 2 candidates + 1 approved elector
+        var syms = json.readValue(send("GET", "/api/admin/symbols?electionId=" + eid, null).body(), List.class);
+        long sym1 = ((Number) ((Map<?, ?>) syms.get(0)).get("symbolId")).longValue();
+        long sym2 = ((Number) ((Map<?, ?>) syms.get(1)).get("symbolId")).longValue();
+        var c1 = send("POST", "/api/admin/elections/" + eid + "/candidates",
+                Map.of("name", "Ext Cand A", "party", "Party A", "symbolId", sym1, "displayOrder", 1));
+        long c1Id = ((Number) json.readValue(c1.body(), Map.class).get("candidateId")).longValue();
+        assertEquals(201, send("POST", "/api/admin/elections/" + eid + "/candidates",
+                Map.of("name", "Ext Cand B", "party", "Party B", "symbolId", sym2, "displayOrder", 2)).statusCode());
+
+        String vId = "EXT" + new Random().nextInt(1000000, 10000000);
+        String aad = "51" + String.format("%010d", new Random().nextInt(1000000000));
+        String ph = "9" + String.format("%09d", new Random().nextInt(100000000, 1000000000));
+        long uid = ((Number) json.readValue(send("POST", "/api/admin/voters", Map.of(
+                "name", "Meera Nair", "voterId", vId, "aadharId", aad, "phone", ph,
+                "dob", "1996-06-15", "gender", "Female", "accountStatus", "ACTIVE", "eligibilityStatus", "ELIGIBLE"
+        )).body(), Map.class).get("userId")).longValue();
+        assertEquals(201, send("POST", "/api/admin/voters/" + uid + "/assign-election",
+                Map.of("electionId", eid, "approvalStatus", "APPROVED")).statusCode());
+
+        List<Long> prevOpenIds = sql.queryForList("SELECT election_id FROM elections WHERE status = 'OPEN'", Long.class);
+        try {
+            sql.update("UPDATE elections SET status = 'CLOSED' WHERE status = 'OPEN'");
+            assertEquals(200, send("POST", "/api/admin/elections/" + eid + "/transition", Map.of("status", "OPEN")).statusCode());
+
+            // Record 1 vote before extension (must be preserved)
+            sql.update("INSERT INTO ballots (election_id, candidate, candidate_id) VALUES (?, 'Ext Cand A', ?)", eid, c1Id);
+            sql.update("INSERT INTO voter_participations (election_id, user_id) VALUES (?, ?)", eid, uid);
+
+            // Invalid inputs rejected (400)
+            assertEquals(400, send("POST", "/api/admin/elections/" + eid + "/extend",
+                    Map.of("extensionMinutes", 30, "reason", " ")).statusCode());
+            assertEquals(400, send("POST", "/api/admin/elections/" + eid + "/extend",
+                    Map.of("newClosesAt", initialClose.minusMinutes(5).toString(), "reason", "Shorten attempt")).statusCode());
+            assertEquals(400, send("POST", "/api/admin/elections/" + eid + "/extend",
+                    Map.of("newClosesAt", java.time.LocalDateTime.now(ElectionService.IST_ZONE).minusMinutes(1).toString(), "reason", "Past attempt")).statusCode());
+
+            // 1. Quick extension +30 minutes -> 200
+            var ext1 = send("POST", "/api/admin/elections/" + eid + "/extend",
+                    Map.of("extensionMinutes", 30, "reason", "High voter queue at polling booth"));
+            assertEquals(200, ext1.statusCode());
+            var after1 = initialClose.plusMinutes(30);
+            assertEquals(after1.toString(), String.valueOf(json.readValue(ext1.body(), Map.class).get("closesAt")).substring(0, 19));
+
+            // 2. Consecutive custom extension +60 minutes -> 200
+            var after2 = after1.plusMinutes(60);
+            var ext2 = send("POST", "/api/admin/elections/" + eid + "/extend",
+                    Map.of("newClosesAt", after2.toString(), "reason", "Extended for evening shift voters"));
+            assertEquals(200, ext2.statusCode());
+
+            // Scheduler must keep OPEN before revised deadline; ballots & participation preserved
+            electionService.synchronizeScheduledLifecycle();
+            assertEquals("OPEN", sql.queryForObject("SELECT status FROM elections WHERE election_id = ?", String.class, eid));
+            assertEquals(1, sql.queryForObject("SELECT COUNT(*) FROM ballots WHERE election_id = ?", Integer.class, eid));
+            assertEquals(1, sql.queryForObject("SELECT COUNT(*) FROM voter_participations WHERE election_id = ?", Integer.class, eid));
+
+            // Public ballot preview reflects revised closesAt
+            var pubPreview = json.readValue(send("GET", "/api/public/ballot-preview", null).body(), Map.class);
+            assertTrue(String.valueOf(pubPreview.get("closesAt")).startsWith(after2.toString().substring(0, 16)));
+
+            // Audit log & extend-summary reflect both extensions
+            assertEquals(2, sql.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE action = 'ELECTION_POLLING_EXTENDED' AND target_id = ?",
+                    Integer.class, String.valueOf(eid)));
+            var sumMap = json.readValue(send("GET", "/api/admin/elections/" + eid + "/extend-summary", null).body(), Map.class);
+            assertEquals(true, sumMap.get("canExtend"));
+            assertEquals(2, ((List<?>) sumMap.get("extensions")).size());
+
+            // Automatic closure when revised deadline passes
+            sql.update("UPDATE elections SET closes_at = ? WHERE election_id = ?",
+                    java.sql.Timestamp.valueOf(java.time.LocalDateTime.now(ElectionService.IST_ZONE).minusMinutes(1)), eid);
+            electionService.synchronizeScheduledLifecycle();
+            assertEquals("CLOSED", sql.queryForObject("SELECT status FROM elections WHERE election_id = ?", String.class, eid));
+
+            // CLOSED election cannot be extended (409)
+            assertEquals(409, send("POST", "/api/admin/elections/" + eid + "/extend",
+                    Map.of("extensionMinutes", 15, "reason", "Closed attempt")).statusCode());
+
+            // Result Analysis & Summary PDF include extension info
+            var raMap = json.readValue(send("GET", "/api/admin/reports/result-analysis/preview?electionId=" + eid, null).body(), Map.class);
+            @SuppressWarnings("unchecked")
+            Map<String, Object> ov = (Map<String, Object>) raMap.get("overview");
+            assertEquals(2, ((Number) ov.get("pollingExtensionCount")).intValue());
+            var sumPdf = client.send(HttpRequest.newBuilder(
+                    URI.create("http://127.0.0.1:" + port + "/api/admin/reports/summary.pdf?electionId=" + eid))
+                    .GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+            assertEquals(200, sumPdf.statusCode());
+            assertEquals("%PDF", new String(sumPdf.body(), 0, 4));
+
+            // READ_ONLY_ADMIN cannot extend (403)
+            send("POST", "/api/admin/auth/logout", Map.of());
+            var roLogin = send("POST", "/api/admin/auth/login", Map.of("username", readOnlyUser, "password", adminPass));
+            assertEquals(200, roLogin.statusCode());
+            csrfToken = (String) json.readValue(roLogin.body(), Map.class).get("csrfToken");
+            assertEquals(403, send("POST", "/api/admin/elections/" + eid + "/extend",
+                    Map.of("extensionMinutes", 15, "reason", "RO attempt")).statusCode());
+        } finally {
+            sql.update("UPDATE elections SET status = 'ARCHIVED' WHERE election_id = ?", eid);
+            for (Long pOpen : prevOpenIds) {
+                sql.update("UPDATE elections SET status = 'OPEN' WHERE election_id = ?", pOpen);
+            }
+        }
+    }
+
+    @Test
+    void publicBallotPreviewLifecycleAndNoCancelledFallback() throws Exception {
+        var login = send("POST", "/api/admin/auth/login", Map.of("username", adminUser, "password", adminPass));
+        assertEquals(200, login.statusCode());
+        csrfToken = (String) json.readValue(login.body(), Map.class).get("csrfToken");
+        assertEquals(200, send("POST", "/api/admin/auth/reauth", Map.of("password", adminPass)).statusCode());
+
+        List<Long> prevOpenIds = sql.queryForList("SELECT election_id FROM elections WHERE status = 'OPEN'", Long.class);
+        List<Long> prevSchedIds = sql.queryForList("SELECT election_id FROM elections WHERE status = 'SCHEDULED'", Long.class);
+        List<Long> prevClosedIds = sql.queryForList("SELECT election_id FROM elections WHERE status = 'CLOSED'", Long.class);
+
+        long cancelledId = ((Number) json.readValue(send("POST", "/api/admin/elections",
+                Map.of("title", "Older Cancelled " + adminUser)).body(), Map.class).get("electionId")).longValue();
+        long declaredId = ((Number) json.readValue(send("POST", "/api/admin/elections",
+                Map.of("title", "Completed Declared " + adminUser)).body(), Map.class).get("electionId")).longValue();
+        long draftId = ((Number) json.readValue(send("POST", "/api/admin/elections",
+                Map.of("title", "Hidden Draft " + adminUser)).body(), Map.class).get("electionId")).longValue();
+        try {
+            sql.update("UPDATE elections SET status = 'ARCHIVED' WHERE status IN ('OPEN','SCHEDULED','CLOSED')");
+
+            // Cancel older election -> homepage must show NO_ACTIVE_ELECTION (never fallback to cancelled)
+            sql.update("UPDATE elections SET status = 'OPEN' WHERE election_id = ?", cancelledId);
+            assertEquals(200, send("POST", "/api/admin/elections/" + cancelledId + "/cancel",
+                    Map.of("reason", "Fallback regression check")).statusCode());
+            var afterCancel = json.readValue(send("GET", "/api/public/ballot-preview", null).body(), Map.class);
+            assertEquals("NO_ACTIVE_ELECTION", afterCancel.get("status"));
+            assertEquals(false, afterCancel.get("hasElection"));
+
+            // CLOSED newer election -> shows CLOSED (Polling Completed — Results Pending)
+            sql.update("UPDATE elections SET status = 'CLOSED' WHERE election_id = ?", declaredId);
+            var whileClosed = json.readValue(send("GET", "/api/public/ballot-preview", null).body(), Map.class);
+            assertEquals("CLOSED", whileClosed.get("status"));
+            assertEquals(declaredId, ((Number) whileClosed.get("electionId")).longValue());
+
+            // RESULTS_DECLARED newer election -> transitions to NO_ACTIVE_ELECTION (never falls back to older CANCELLED)
+            sql.update("UPDATE elections SET status = 'RESULTS_DECLARED' WHERE election_id = ?", declaredId);
+            var afterDeclared = json.readValue(send("GET", "/api/public/ballot-preview", null).body(), Map.class);
+            assertEquals("NO_ACTIVE_ELECTION", afterDeclared.get("status"));
+            assertEquals(false, afterDeclared.get("hasElection"));
+            assertEquals(0, ((List<?>) afterDeclared.get("candidates")).size());
+
+            // DRAFT election is never exposed
+            assertEquals("DRAFT", sql.queryForObject("SELECT status FROM elections WHERE election_id = ?", String.class, draftId));
+            var withDraft = json.readValue(send("GET", "/api/public/ballot-preview", null).body(), Map.class);
+            assertEquals("NO_ACTIVE_ELECTION", withDraft.get("status"));
+
+            // Affected voter viewing cancelledId gets CANCELLED; general visitor gets NO_ACTIVE_ELECTION
+            var affected = json.readValue(send("GET", "/api/ballot/active?activeElectionId=" + cancelledId, null).body(), Map.class);
+            assertEquals("CANCELLED", affected.get("status"));
+            var general = json.readValue(send("GET", "/api/ballot/active", null).body(), Map.class);
+            assertEquals("NO_ACTIVE_ELECTION", general.get("status"));
+        } finally {
+            sql.update("UPDATE elections SET status = 'ARCHIVED' WHERE election_id IN (?, ?, ?)", cancelledId, declaredId, draftId);
+            for (Long id : prevOpenIds) sql.update("UPDATE elections SET status = 'OPEN' WHERE election_id = ?", id);
+            for (Long id : prevSchedIds) sql.update("UPDATE elections SET status = 'SCHEDULED' WHERE election_id = ?", id);
+            for (Long id : prevClosedIds) sql.update("UPDATE elections SET status = 'CLOSED' WHERE election_id = ?", id);
         }
     }
 }

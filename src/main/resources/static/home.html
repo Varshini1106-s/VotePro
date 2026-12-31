@@ -215,8 +215,20 @@
             .hand-ring-3{width:190px;height:190px;}
             .stats{gap:24px;flex-wrap:wrap;}
         }
+        .empty-ballot-wrap{padding:26px 14px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;}
+        .empty-ballot-visual{position:relative;width:118px;height:110px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;pointer-events:none;}
+        .empty-ballot-glow{position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(circle,rgba(201,168,76,.18) 0%,rgba(201,168,76,.05) 48%,transparent 72%);animation:emptyGlow 5.5s ease-in-out infinite;}
+        .empty-ballot-ring{position:absolute;top:50%;left:50%;border-radius:50%;border:1px solid rgba(201,168,76,.22);transform:translate(-50%,-50%);}
+        .empty-ballot-ring.r1{width:82px;height:82px;}
+        .empty-ballot-ring.r2{width:108px;height:108px;border-color:rgba(201,168,76,.12);}
+        .empty-ballot-svg{position:relative;z-index:2;width:72px;height:72px;animation:emptyFloat 6s ease-in-out infinite;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35));}
+        @keyframes emptyFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-3.5px);}}
+        @keyframes emptyGlow{0%,100%{opacity:.7;transform:scale(.96);}50%{opacity:1;transform:scale(1.04);}}
+        .empty-ballot-title{font-family:'Playfair Display',serif;font-size:1.18rem;color:var(--gold2);margin-bottom:6px;letter-spacing:.2px;}
+        .empty-ballot-desc{font-size:.82rem;color:rgba(245,240,232,.56);line-height:1.58;max-width:290px;}
+        .secure-badge.muted-status,.secure-badge.muted-status span{background:rgba(245,240,232,.03);border-color:rgba(245,240,232,.1);color:rgba(245,240,232,.56)!important;}
         @media(prefers-reduced-motion:reduce){
-            .ballot-card,.hero-hand-inner,.hand-glow,.hand-ring,.logo-emblem,.badge-dot{animation:none!important;}
+            .ballot-card,.hero-hand-inner,.hand-glow,.hand-ring,.logo-emblem,.badge-dot,.empty-ballot-svg,.empty-ballot-glow{animation:none!important;}
             .hand-ring{opacity:.28;transform:translate(-50%,-50%) scale(1);}
             .reveal{opacity:1;transform:none;transition:none;}
         }
@@ -475,13 +487,29 @@
     function renderNeutralPreview(){
         updateStats(null,1,null);
         document.getElementById('ballotTitle').textContent='🗳 Official Ballot';
-        document.getElementById('ballotSub').textContent='No Active Election';
+        document.getElementById('ballotSub').textContent='Polling unavailable';
         document.getElementById('ballotBody').innerHTML=`
-            <div style="padding:26px 12px;text-align:center;">
-                <div style="font-family:'Playfair Display',serif;font-size:1.15rem;color:var(--gold2);margin-bottom:8px;">No Active Election</div>
-                <div style="font-size:.82rem;color:rgba(245,240,232,.55);line-height:1.6;">The ballot will become available when the next authorized election begins.</div>
+            <div class="empty-ballot-wrap">
+                <div class="empty-ballot-visual" aria-hidden="true">
+                    <div class="empty-ballot-glow"></div>
+                    <div class="empty-ballot-ring r1"></div>
+                    <div class="empty-ballot-ring r2"></div>
+                    <svg class="empty-ballot-svg" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="29" y="10" width="22" height="22" rx="2" fill="rgba(240,208,128,0.12)" stroke="#F0D080" stroke-width="1.6"/>
+                        <line x1="34" y1="16" x2="46" y2="16" stroke="#C9A84C" stroke-width="1.4" stroke-linecap="round"/>
+                        <line x1="34" y1="21" x2="43" y2="21" stroke="#C9A84C" stroke-width="1.4" stroke-linecap="round"/>
+                        <path d="M18 32L24 24H56L62 32V60C62 62.2 60.2 64 58 64H22C19.8 64 18 62.2 18 60V32Z" fill="rgba(14,20,32,0.88)" stroke="#C9A84C" stroke-width="1.8" stroke-linejoin="round"/>
+                        <line x1="18" y1="32" x2="62" y2="32" stroke="#C9A84C" stroke-width="1.5"/>
+                        <rect x="27" y="27" width="26" height="3.2" rx="1.6" fill="#080C14" stroke="#F0D080" stroke-width="1.1"/>
+                        <rect x="33" y="46" width="14" height="11" rx="2.2" fill="rgba(201,168,76,0.14)" stroke="#C9A84C" stroke-width="1.4"/>
+                        <path d="M36 46V43C36 40.8 37.8 39 40 39C42.2 39 44 40.8 44 43V46" stroke="#F0D080" stroke-width="1.4" stroke-linecap="round"/>
+                        <circle cx="40" cy="51.5" r="1.4" fill="#F0D080"/>
+                    </svg>
+                </div>
+                <div class="empty-ballot-title">No Active Election</div>
+                <div class="empty-ballot-desc">There are currently no elections available for voting.</div>
             </div>
-            <div class="secure-badge"><span>🔐 One vote per voter &nbsp;·&nbsp; Electoral roll verified</span></div>`;
+            <div class="secure-badge muted-status"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Polling unavailable</span></div>`;
     }
 
     async function loadPublicPreview(force=false){
@@ -494,7 +522,7 @@
             const d=await res.json();
             if(seq!==previewLoadSeq)return;
 
-            const sig=JSON.stringify([d.electionId,d.status,d.title,d.candidateCount,d.minAge,d.resultsVisible,(d.candidates||[]).map(c=>c.candidateId+':'+c.name+':'+(c.symbolName||''))]);
+            const sig=JSON.stringify([d.electionId,d.status,d.title,d.candidateCount,d.minAge,d.resultsVisible,d.closesAt,(d.candidates||[]).map(c=>c.candidateId+':'+c.name+':'+(c.symbolName||''))]);
             if(!force&&sig===lastPreviewSig)return;
             lastPreviewSig=sig;
 
@@ -539,34 +567,13 @@
             }else if(d.status==='CLOSED'){
                 updateStats(0,d.votesPerPerson,d.minAge);
                 titleEl.textContent='🗳 '+(d.title||'Official Ballot');
-                subEl.textContent='POLLING CLOSED';
+                subEl.textContent='POLLING COMPLETED';
                 bodyEl.innerHTML=`
                     <div style="padding:26px 12px;text-align:center;">
-                        <div style="font-family:'Playfair Display',serif;font-size:1.15rem;color:var(--gold2);margin-bottom:8px;">Polling Closed</div>
-                        <div style="font-size:.82rem;color:rgba(245,240,232,.55);line-height:1.6;">Voting has ended. Results are pending official administrator declaration.</div>
+                        <div style="font-family:'Playfair Display',serif;font-size:1.15rem;color:var(--gold2);margin-bottom:8px;">Polling Completed — Results Pending</div>
+                        <div style="font-size:.82rem;color:rgba(245,240,232,.55);line-height:1.6;">Voting has ended. Results are awaiting official administrator declaration.</div>
                     </div>
-                    <div class="secure-badge"><span>🔐 Ballots sealed · Pending result declaration</span></div>`;
-            }else if(d.status==='RESULTS_DECLARED'){
-                updateStats(0,d.votesPerPerson,d.minAge);
-                titleEl.textContent='🗳 '+(d.title||'Official Ballot');
-                subEl.textContent='RESULTS DECLARED';
-                bodyEl.innerHTML=`
-                    <div style="padding:24px 12px;text-align:center;">
-                        <div style="font-family:'Playfair Display',serif;font-size:1.15rem;color:var(--green);margin-bottom:8px;">Election Concluded</div>
-                        <div style="font-size:.82rem;color:rgba(245,240,232,.58);margin-bottom:14px;">${d.resultsVisible?'Official results have been published.':'Official results are restricted to authorized administrators.'}</div>
-                        ${d.resultsVisible&&d.resultsUrl?`<a href="${escHtml(d.resultsUrl)}" class="nav-btn nav-solid" style="display:inline-block;padding:9px 20px;">View Official Results →</a>`:''}
-                    </div>
-                    <div class="secure-badge"><span>🔐 Polling closed · Official records preserved</span></div>`;
-            }else if(d.status==='CANCELLED'){
-                updateStats(0,d.votesPerPerson,d.minAge);
-                titleEl.textContent='🗳 '+(d.title||'Official Ballot');
-                subEl.textContent='ELECTION CANCELLED';
-                bodyEl.innerHTML=`
-                    <div style="padding:26px 12px;text-align:center;">
-                        <div style="font-family:'Playfair Display',serif;font-size:1.15rem;color:#ef4444;margin-bottom:8px;">Election Cancelled</div>
-                        <div style="font-size:.82rem;color:rgba(245,240,232,.58);line-height:1.6;">This election has been cancelled by the administrator. Voting is no longer available.</div>
-                    </div>
-                    <div class="secure-badge"><span>🔐 Voting disabled · Cancelled by administrator</span></div>`;
+                    <div class="secure-badge muted-status"><span>🔒 Ballots sealed · Results pending</span></div>`;
             }else{
                 renderNeutralPreview();
             }
