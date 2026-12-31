@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VotePro — Official Election Results</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    :root{--gold:#C9A84C;--gold2:#F0D080;--dark:#080C14;--dark2:#0E1420;--white:#F5F0E8;--green:#2ECC71;--red:#E74C3C;--blue:#4A90E2;}
+    body{background:var(--dark);font-family:'DM Sans',sans-serif;color:var(--white);min-height:100vh;display:flex;flex-direction:column;}
+    body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 900px 550px at 50% 0%,rgba(201,168,76,.06),transparent 65%);}
+
+    header{position:relative;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:22px 50px;border-bottom:1px solid rgba(201,168,76,.14);flex-wrap:wrap;gap:12px;}
+    .logo{display:flex;align-items:center;gap:12px;text-decoration:none;}
+    .logo-icon{width:38px;height:38px;border:2px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;}
+    .logo-name{font-family:'Playfair Display',serif;font-size:1.2rem;background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .nav-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+    .btn{padding:9px 18px;border-radius:5px;font-family:'DM Sans',sans-serif;font-size:.84rem;font-weight:600;cursor:pointer;text-decoration:none;border:1px solid rgba(201,168,76,.35);background:transparent;color:var(--gold);transition:.2s;}
+    .btn:hover{background:rgba(201,168,76,.1);}
+    .btn-solid{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--dark);border:none;}
+    select{background:var(--dark2);border:1px solid rgba(201,168,76,.3);color:var(--white);padding:8px 12px;border-radius:5px;font-family:'DM Sans',sans-serif;font-size:.84rem;}
+
+    .page{position:relative;z-index:5;max-width:1040px;width:100%;margin:36px auto;padding:0 24px 60px;flex:1;}
+    .hero-box{text-align:center;margin-bottom:32px;padding-bottom:24px;border-bottom:1px solid rgba(201,168,76,.14);}
+    .status-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:20px;font-size:.74rem;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:14px;background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.3);color:var(--gold2);}
+    h1{font-family:'Playfair Display',serif;font-size:2.4rem;margin-bottom:8px;}
+    .sub{color:rgba(245,240,232,.5);font-size:.9rem;}
+
+    .panel{background:var(--dark2);border:1px solid rgba(201,168,76,.18);border-radius:12px;padding:24px;margin-bottom:20px;}
+    .winner-banner{background:linear-gradient(135deg,rgba(201,168,76,.16),rgba(14,20,32,.95));border:1px solid rgba(201,168,76,.4);border-radius:12px;padding:24px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;}
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:22px;}
+    .kpi{background:rgba(245,240,232,.02);border:1px solid rgba(201,168,76,.15);border-radius:10px;padding:16px;}
+    .kpi-label{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:rgba(245,240,232,.45);margin-bottom:6px;}
+    .kpi-val{font-family:'Playfair Display',serif;font-size:1.7rem;color:var(--gold2);}
+
+    .cand-row{display:flex;align-items:center;gap:16px;padding:16px;border:1px solid rgba(245,240,232,.08);border-radius:10px;margin-bottom:10px;background:rgba(245,240,232,.02);}
+    .sym-box{width:46px;height:46px;border-radius:10px;border:1px solid rgba(201,168,76,.3);background:rgba(201,168,76,.08);display:flex;align-items:center;justify-content:center;color:var(--gold);flex-shrink:0;}
+    .sym-box svg{width:24px;height:24px;}
+    .sym-box img,.cand-photo{width:38px;height:38px;object-fit:cover;border-radius:50%;}
+    .bar-track{height:10px;background:rgba(245,240,232,.07);border-radius:999px;overflow:hidden;margin-top:6px;}
+    .bar-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:999px;}
+    .mono{font-family:'Courier Prime',monospace;}
+
+    @media print{
+      header,.no-print{display:none!important;}
+      body{background:#fff;color:#000;}
+      .panel,.winner-banner,.kpi,.cand-row{background:#fff!important;color:#000!important;border-color:#ccc!important;}
+    }
+    @media(max-width:700px){header{padding:18px 20px;}h1{font-size:1.8rem;}}
+  </style>
+</head>
+<body>
+<header>
+  <a href="home.html" class="logo">
+    <div class="logo-icon">🗳</div>
+    <div class="logo-name">VotePro</div>
+  </a>
+  <div class="nav-actions">
+    <select id="electionPicker" onchange="loadResults(this.value)"></select>
+    <a href="home.html" class="btn">← Home</a>
+  </div>
+</header>
+
+<main class="page" id="resultsRoot">
+  <div class="panel" style="text-align:center;">Loading election results...</div>
+</main>
+
+<script>
+  function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function fmtIst(v){
+    if(!v)return '—';
+    const s=String(v).trim();
+    const iso=/[Zz]|[+-]\d{2}:?\d{2}$/.test(s)?s:(s.length===16?s+':00+05:30':s+'+05:30');
+    const d=new Date(iso);
+    if(isNaN(d.getTime()))return s;
+    return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(d)+' IST';
+  }
+
+  async function init() {
+    const elections = await fetch('/api/public/elections').then(r => r.json()).catch(() => []);
+    const picker = document.getElementById('electionPicker');
+    const urlId = new URLSearchParams(location.search).get('electionId');
+    if (elections.length) {
+      picker.innerHTML = elections.map(e => `<option value="${e.electionId}">${esc(e.title)} (${esc(e.status)})</option>`).join('');
+      if (urlId) picker.value = urlId;
+      loadResults(picker.value);
+    } else {
+      picker.style.display = 'none';
+      loadResults('');
+    }
+  }
+
+  async function loadResults(electionId) {
+    const root = document.getElementById('resultsRoot');
+    const data = await fetch('/api/public/results' + (electionId ? `?electionId=${electionId}` : ''), { cache: 'no-store' }).then(r => r.json());
+    if (!data.published) {
+      root.innerHTML = `
+        <div class="hero-box">
+          <div class="status-pill">Status: ${esc(data.status || 'PENDING')}</div>
+          <h1>${esc(data.electionTitle || 'Official Election Results')}</h1>
+          <p class="sub">${esc(data.electionDescription || '')}</p>
+        </div>
+        <div class="panel" style="text-align:center;padding:42px 24px;">
+          <h2 style="font-family:'Playfair Display',serif;margin-bottom:10px;color:var(--gold2);">Results Not Yet Published</h2>
+          <p class="sub">Official results are only visible after polling closes and the administrator declares publication.</p>
+          ${data.resultsPublishAt ? `<p class="mono" style="margin-top:12px;color:var(--gold);">Scheduled publication: ${esc(fmtIst(data.resultsPublishAt))}</p>` : ''}
+        </div>`;
+      return;
+    }
+
+    const r = data.results;
+    const trophySvg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`;
+    const outcomeHtml = r.outcomeStatus === 'WINNER_DETERMINED' && r.winner
+      ? `<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+           <div style="width:50px;height:50px;border-radius:50%;background:rgba(201,168,76,.18);border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;color:var(--gold2);">${trophySvg}</div>
+           ${r.winner.photoUrl ? `<img class="cand-photo" style="width:56px;height:56px;border:2px solid var(--gold);" src="${esc(r.winner.photoUrl)}" alt=""/>` : ''}
+           <div class="sym-box">${r.winner.symbolImage ? `<img src="${esc(r.winner.symbolImage)}" alt=""/>` : (r.winner.symbolSvg || '✦')}</div>
+           <div>
+             <div style="font-size:.75rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);">Declared Winner</div>
+             <div style="font-family:'Playfair Display',serif;font-size:1.85rem;">${esc(r.winner.name)} — ${esc(r.winner.party)}</div>
+             <div class="sub">${r.winner.votes} votes (${r.winner.percentage}%) · Winning margin: ${r.winningMargin} vote(s)</div>
+           </div>
+         </div>`
+      : (r.tie
+          ? `<div><div style="font-size:.75rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);">Result Outcome</div><div style="font-family:'Playfair Display',serif;font-size:1.7rem;">Official Tie Detected</div><div class="sub">No single winner declared under configured tie rules.</div></div>`
+          : (r.outcomeStatus === 'NOTA_HIGHEST'
+              ? `<div><div style="font-size:.75rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);">Result Outcome</div><div style="font-family:'Playfair Display',serif;font-size:1.7rem;">NOTA Received Highest Votes</div><div class="sub">No candidate declared winner (${r.notaVotes} NOTA votes).</div></div>`
+              : `<div><div style="font-family:'Playfair Display',serif;font-size:1.6rem;">No Ballots Cast</div></div>`));
+
+    root.innerHTML = `
+      <div class="hero-box">
+        <div class="status-pill">✓ Official Results Published · v${data.version}</div>
+        <h1>${esc(data.electionTitle)}</h1>
+        <p class="sub">${esc(data.electionDescription || '')}</p>
+        <p class="mono sub" style="margin-top:8px;font-size:.78rem;">Declared at: ${esc(fmtIst(data.publishedAt))}</p>
+      </div>
+
+      <div class="winner-banner">
+        ${outcomeHtml}
+        <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn" onclick="window.print()">🖨 Print Results</button>
+          <a class="btn btn-solid" href="/api/public/results/summary.pdf?electionId=${data.electionId}">⬇ Download Official PDF</a>
+        </div>
+      </div>
+
+      ${r.generatedDeclaration ? `
+      <div class="panel" style="border-left:3px solid var(--gold);">
+        <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--gold);margin-bottom:6px;">Official Result Declaration</div>
+        <p style="line-height:1.7;">${esc(r.generatedDeclaration)}</p>
+        ${data.announcementText ? `<div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(245,240,232,.08);"><div style="font-size:.72rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--gold2);margin-bottom:4px;">Administrator Remarks</div><p class="sub" style="color:rgba(245,240,232,.8);">${esc(data.announcementText)}</p></div>` : ''}
+      </div>` : ''}
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Total Valid Ballots</div><div class="kpi-val">${r.totalValidBallots}</div></div>
+        <div class="kpi"><div class="kpi-label">Voter Turnout</div><div class="kpi-val">${r.turnoutPercentage}%</div></div>
+        <div class="kpi"><div class="kpi-label">NOTA Ballots</div><div class="kpi-val">${r.notaVotes} (${r.notaPercentage}%)</div></div>
+      </div>
+
+      <div class="panel">
+        <h2 style="font-family:'Playfair Display',serif;font-size:1.25rem;margin-bottom:16px;">Candidate-Wise Tally</h2>
+        ${(r.candidates || []).map(c => `
+          <div class="cand-row">
+            <div class="mono" style="width:32px;color:var(--gold);">#${c.rank}</div>
+            ${c.photoUrl ? `<img class="cand-photo" src="${esc(c.photoUrl)}" alt=""/>` : ''}
+            <div class="sym-box">${c.symbolImage ? `<img src="${esc(c.symbolImage)}" alt=""/>` : (c.symbolSvg || '✦')}</div>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <div><strong>${esc(c.name)}</strong> <span class="sub">· ${esc(c.party)}</span></div>
+                <div class="mono"><strong>${c.votes}</strong> votes (${c.percentage}%)</div>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, c.percentage)}%"></div></div>
+            </div>
+          </div>`).join('')}
+        <div class="cand-row" style="border-style:dashed;">
+          <div class="mono" style="width:32px;">—</div>
+          <div class="sym-box">⊘</div>
+          <div style="flex:1;">
+            <div style="display:flex;justify-content:space-between;">
+              <div><strong>NOTA</strong> <span class="sub">· None of the Above</span></div>
+              <div class="mono"><strong>${r.notaVotes}</strong> votes (${r.notaPercentage}%)</div>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, r.notaPercentage)}%;background:var(--red);"></div></div>
+          </div>
+        </div>
+      </div>`;
+  }
+  init();
+</script>
+</body>
+</html>

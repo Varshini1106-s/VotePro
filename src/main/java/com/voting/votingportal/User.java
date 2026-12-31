@@ -35,6 +35,18 @@ public class User {
     @Column(name = "has_voted", nullable = false)
     private boolean hasVoted = false;
 
+    @Column(name = "eligibility_status", nullable = false)
+    private String eligibilityStatus = "ELIGIBLE";
+
+    @Column(name = "account_status", nullable = false)
+    private String accountStatus = "ACTIVE";
+
+    @Column(name = "created_at", nullable = false, updatable = false, insertable = false)
+    private java.time.Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
+    private java.time.Instant updatedAt;
+
     // ── Getters ──────────────────────────────────────────────
     public Long getUserId()       { return userId; }
     public String getName()       { return name; }
@@ -45,6 +57,10 @@ public class User {
     public String getPhone()      { return phone; }
     public String getPassword()   { return password; }
     public boolean isHasVoted()   { return hasVoted; }
+    public String getEligibilityStatus() { return eligibilityStatus; }
+    public String getAccountStatus()     { return accountStatus; }
+    public java.time.Instant getCreatedAt() { return createdAt; }
+    public java.time.Instant getUpdatedAt() { return updatedAt; }
 
     // ── Setters ──────────────────────────────────────────────
     public void setName(String name)           { this.name = name; }
@@ -54,4 +70,7 @@ public class User {
     public void setGender(String gender)       { this.gender = gender; }
     public void setPhone(String phone)         { this.phone = phone; }
     public void setPassword(String password)   { this.password = password; }
+    public void setHasVoted(boolean hasVoted)  { this.hasVoted = hasVoted; }
+    public void setEligibilityStatus(String eligibilityStatus) { this.eligibilityStatus = eligibilityStatus; }
+    public void setAccountStatus(String accountStatus)         { this.accountStatus = accountStatus; }
 }

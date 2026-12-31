@@ -31,6 +31,16 @@ public class UserController {
     }
 
     public record Registration(String password, String confirmPassword) {}
+    public record ActivationRequest(String token, String voterId, String aadharId, String password, String confirmPassword) {}
+
+    @PostMapping(value = "/activate", consumes = "application/json")
+    public ResponseEntity<java.util.Map<String, String>> activate(@RequestBody ActivationRequest req) {
+        if (req.password() == null || !req.password().equals(req.confirmPassword())) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", "Passwords must match exactly."));
+        }
+        service.activateAccount(req.token(), req.voterId(), req.aadharId(), req.password());
+        return ResponseEntity.ok(java.util.Map.of("message", "Password configured successfully. You may now sign in."));
+    }
 
     @PostMapping(value = "/register", consumes = "application/json")
     public ResponseEntity<String> register(@RequestBody Registration registration, HttpSession session) {
@@ -61,12 +71,22 @@ public class UserController {
         return ResponseEntity.status(userId == null ? 401 : 204).build();
     }
 
+    @GetMapping("/ballot/active")
+    public ResponseEntity<java.util.Map<String, Object>> activeBallot(
+            @SessionAttribute(required = false) Long userId) {
+        return ResponseEntity.ok(service.getActiveBallotInfo(userId));
+    }
+
     @PostMapping(value = "/vote", consumes = "application/json")
-    public ResponseEntity<String> vote(@SessionAttribute(required = false) Long userId,
-                                       @RequestBody VoteRequest request) {
+    public ResponseEntity<?> vote(@SessionAttribute(required = false) Long userId,
+                                  @RequestBody VoteRequest request) {
         if (userId == null) return ResponseEntity.status(401).body("Please sign in.");
-        if (!service.vote(userId, request.candidate())) return ResponseEntity.status(409).body("Already voted.");
-        return ResponseEntity.status(201).body("Vote recorded.");
+        java.util.Map<String, Object> receipt = service.voteInActiveElectionWithReceipt(
+                userId, request.electionId(), request.candidateId(), request.candidate());
+        if (receipt == null) {
+            return ResponseEntity.status(409).body("Already voted.");
+        }
+        return ResponseEntity.status(201).body(receipt);
     }
 
     @PostMapping(value = "/logout", consumes = "application/json")

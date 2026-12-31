@@ -41,6 +41,7 @@ build/
 *.log
 *.dump
 *.sql
+!src/main/resources/db/migration/*.sql
 *.sql.gz
 *.zip
 *.bak
@@ -48,3 +49,4 @@ build/
 *.pem
 *.key
 backups/
+uploads/

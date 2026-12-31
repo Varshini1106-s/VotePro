@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>VotePro — Voting Demo</title>
+    <title>VotePro — Voting Platform</title>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
     <style>
         *{margin:0;padding:0;box-sizing:border-box;}
@@ -47,9 +47,9 @@
         .nav-solid:hover{background:var(--gold2);transform:translateY(-1px);box-shadow:0 6px 20px rgba(201,168,76,.3);}
 
         /* ── HERO ── */
-        .hero{flex:1;display:flex;align-items:center;justify-content:center;
-            padding:80px 60px;gap:80px;max-width:1400px;margin:0 auto;width:100%;}
-        .hero-left{flex:1;max-width:580px;}
+        .hero{flex:1;display:flex;align-items:center;justify-content:space-between;
+            padding:64px 48px;gap:36px;max-width:1460px;margin:0 auto;width:100%;}
+        .hero-left{flex:1 1 460px;max-width:540px;min-width:0;}
         .badge{display:inline-flex;align-items:center;gap:8px;
             background:rgba(46,204,113,.1);border:1px solid rgba(46,204,113,.3);
             border-radius:20px;padding:6px 16px;margin-bottom:28px;}
@@ -57,22 +57,51 @@
             animation:blink 1.5s ease-in-out infinite;}
         @keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
         .badge span{font-size:.78rem;color:var(--green);letter-spacing:1px;text-transform:uppercase;font-weight:500;}
-        h1{font-family:'Playfair Display',serif;font-size:4.2rem;line-height:1.1;
+        h1{font-family:'Playfair Display',serif;font-size:4.1rem;line-height:1.08;
             margin-bottom:24px;letter-spacing:-1px;}
         h1 .line1{display:block;color:var(--white);}
         h1 .line2{display:block;background:linear-gradient(90deg,var(--gold),var(--gold2));
             -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-        .hero-desc{font-size:1.05rem;color:rgba(245,240,232,.6);line-height:1.8;
+        .hero-desc{font-size:1.05rem;color:rgba(245,240,232,.66);line-height:1.8;
             margin-bottom:40px;max-width:480px;}
         .hero-cta{display:flex;gap:16px;flex-wrap:wrap;}
         .cta-primary{padding:16px 40px;background:linear-gradient(135deg,var(--gold),var(--gold2));
-            color:var(--dark);font-weight:700;font-size:.95rem;border:none;border-radius:4px;
-            cursor:pointer;transition:all .3s;letter-spacing:.5px;text-decoration:none;display:inline-block;}
-        .cta-primary:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(201,168,76,.4);}
+            color:var(--dark);font-weight:700;font-size:.95rem;border:none;border-radius:6px;
+            cursor:pointer;transition:transform .22s,box-shadow .22s,filter .22s;letter-spacing:.5px;text-decoration:none;display:inline-block;
+            box-shadow:0 6px 20px rgba(201,168,76,.22);}
+        .cta-primary:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(201,168,76,.38);filter:brightness(1.04);}
+        .cta-primary:active,.nav-btn:active,.cta-secondary:active{transform:translateY(0) scale(.985);}
         .cta-secondary{padding:16px 40px;background:transparent;
-            border:1px solid rgba(245,240,232,.3);color:var(--white);font-size:.95rem;
-            border-radius:4px;cursor:pointer;transition:all .3s;text-decoration:none;display:inline-block;}
-        .cta-secondary:hover{background:rgba(245,240,232,.05);border-color:var(--white);}
+            border:1px solid rgba(245,240,232,.32);color:var(--white);font-size:.95rem;
+            border-radius:6px;cursor:pointer;transition:background .22s,border-color .22s,transform .22s;text-decoration:none;display:inline-block;}
+        .cta-secondary:hover{background:rgba(245,240,232,.06);border-color:var(--gold);transform:translateY(-1px);}
+        :focus-visible{outline:2px solid var(--gold2);outline-offset:2px;}
+
+        /* ── HERO CENTER: INKED FINGER VISUAL ── */
+        .hero-hand-stage{flex:0 0 290px;height:435px;position:relative;display:flex;align-items:flex-end;justify-content:center;
+            background:transparent;border:none;box-shadow:none;pointer-events:none;user-select:none;overflow:visible;}
+        .hero-hand-inner{position:relative;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;
+            background:transparent;border:none;box-shadow:none;will-change:transform;animation:handFloat 4.8s ease-in-out infinite;}
+        @keyframes handFloat{0%,100%{transform:translate3d(0,0,0);}50%{transform:translate3d(0,-5px,0);}}
+        .hand-glow{position:absolute;top:0%;left:45%;transform:translateX(-50%);width:290px;height:290px;border-radius:50%;
+            background:radial-gradient(circle,rgba(240,208,128,.34) 0%,rgba(201,168,76,.18) 38%,rgba(147,51,234,.10) 64%,transparent 78%);
+            filter:blur(18px);animation:glowBreath 4.5s ease-in-out infinite;pointer-events:none;}
+        @keyframes glowBreath{0%,100%{opacity:.82;transform:translateX(-50%) scale(.96);}50%{opacity:1;transform:translateX(-50%) scale(1.06);}}
+        .hand-ring{position:absolute;top:17%;left:43%;transform:translate(-50%,-50%);border-radius:50%;
+            border:1.2px solid rgba(240,208,128,.45);box-shadow:0 0 20px rgba(201,168,76,.24);opacity:0;pointer-events:none;}
+        .hand-ring-1{width:108px;height:108px;animation:ringExpand 4.2s ease-out infinite;}
+        .hand-ring-2{width:168px;height:168px;border-color:rgba(201,168,76,.32);animation:ringExpand 4.2s ease-out 1.4s infinite;}
+        .hand-ring-3{width:232px;height:232px;border-color:rgba(201,168,76,.22);animation:ringExpand 4.2s ease-out 2.8s infinite;}
+        @keyframes ringExpand{
+            0%{opacity:.22;transform:translate(-50%,-50%) scale(.66);}
+            40%{opacity:.68;}
+            100%{opacity:0;transform:translate(-50%,-50%) scale(1.24);}
+        }
+        .hand-img{position:relative;z-index:2;max-height:420px;width:auto;max-width:100%;object-fit:contain;
+            background:transparent;border:none;box-shadow:none;
+            -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 78%,transparent 100%);
+            mask-image:linear-gradient(to bottom,#000 0%,#000 78%,transparent 100%);
+            filter:drop-shadow(0 0 18px rgba(201,168,76,.20));}
 
         /* ── STATS ── */
         .stats{display:flex;gap:40px;margin-top:50px;padding-top:40px;
@@ -81,10 +110,10 @@
         .stat-num{font-family:'Playfair Display',serif;font-size:2.2rem;
             background:linear-gradient(90deg,var(--gold),var(--gold2));
             -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-        .stat-label{font-size:.78rem;color:rgba(245,240,232,.4);letter-spacing:2px;text-transform:uppercase;margin-top:4px;}
+        .stat-label{font-size:.78rem;color:rgba(245,240,232,.48);letter-spacing:2px;text-transform:uppercase;margin-top:4px;}
 
         /* ── HERO RIGHT: BALLOT CARD ── */
-        .hero-right{flex:0 0 420px;}
+        .hero-right{flex:0 0 410px;}
         .ballot-card{background:linear-gradient(145deg,rgba(14,20,32,.9),rgba(8,12,20,.95));
             border:1px solid rgba(201,168,76,.25);border-radius:12px;overflow:hidden;
             box-shadow:0 40px 80px rgba(0,0,0,.5),0 0 0 1px rgba(201,168,76,.05);
@@ -100,7 +129,10 @@
             transition:all .3s;cursor:default;background:rgba(245,240,232,.02);}
         .candidate-row:hover{background:rgba(201,168,76,.08);border-color:rgba(201,168,76,.2);}
         .c-symbol{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;
-            justify-content:center;font-size:1.3rem;flex-shrink:0;}
+            justify-content:center;font-size:1.3rem;flex-shrink:0;color:var(--gold);}
+        .c-symbol svg{width:20px;height:20px;}
+        .c-symbol img{width:24px;height:24px;object-fit:contain;border-radius:4px;}
+        .ballot-list-scroll{max-height:252px;overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(201,168,76,.28) transparent;}
         .c-s1{background:rgba(74,144,226,.15);border:1px solid rgba(74,144,226,.3);}
         .c-s2{background:rgba(46,204,113,.15);border:1px solid rgba(46,204,113,.3);}
         .c-s3{background:rgba(230,126,34,.15);border:1px solid rgba(230,126,34,.3);}
@@ -120,10 +152,10 @@
         .section-label{font-size:.75rem;color:var(--gold);letter-spacing:3px;text-transform:uppercase;margin-bottom:16px;}
         .section-title{font-family:'Playfair Display',serif;font-size:2.2rem;color:var(--white);margin-bottom:60px;}
         .features-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;}
-        .feature-card{background:rgba(245,240,232,.02);border:1px solid rgba(245,240,232,.07);
-            border-radius:10px;padding:32px 24px;transition:all .4s;}
-        .feature-card:hover{background:rgba(201,168,76,.05);border-color:rgba(201,168,76,.2);
-            transform:translateY(-4px);}
+        .feature-card{background:rgba(245,240,232,.02);border:1px solid rgba(245,240,232,.09);
+            border-radius:10px;padding:32px 24px;transition:background .26s,border-color .26s,transform .26s,box-shadow .26s;}
+        .feature-card:hover{background:rgba(201,168,76,.05);border-color:rgba(201,168,76,.28);
+            transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.35);}
         .f-icon{font-size:2rem;margin-bottom:20px;}
         .f-title{font-family:'Playfair Display',serif;font-size:1.05rem;color:var(--white);margin-bottom:10px;}
         .f-desc{font-size:.82rem;color:rgba(245,240,232,.45);line-height:1.7;}
@@ -149,9 +181,45 @@
         .footer-links a{font-size:.78rem;color:rgba(245,240,232,.3);text-decoration:none;transition:.2s;}
         .footer-links a:hover{color:var(--gold);}
 
-        /* ── ANIMATIONS ── */
-        .reveal{opacity:0;transform:translateY(30px);transition:opacity .8s ease,transform .8s ease;}
+        /* ── ANIMATIONS & RESPONSIVE ── */
+        .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease;}
         .reveal.visible{opacity:1;transform:translateY(0);}
+        @media(max-width:1240px){
+            .hero{gap:24px;padding:56px 32px;}
+            .hero-hand-stage{flex:0 0 225px;height:355px;}
+            .hand-img{max-height:345px;}
+            .hero-right{flex:0 0 380px;}
+        }
+        @media(max-width:960px){
+            header{padding:20px 24px;flex-wrap:wrap;gap:14px;}
+            .hero{flex-direction:column;padding:42px 24px;gap:32px;text-align:center;}
+            .hero-left{max-width:100%;flex:none;}
+            .hero-desc{margin-left:auto;margin-right:auto;}
+            .hero-cta,.stats{justify-content:center;}
+            .hero-hand-stage{flex:none;width:215px;height:285px;margin:10px auto;}
+            .hand-img{max-height:275px;}
+            .hand-glow{width:220px;height:220px;}
+            .hero-right{flex:none;width:100%;max-width:420px;}
+            .features,.flow,footer{padding-left:24px;padding-right:24px;}
+            .features-grid{grid-template-columns:repeat(2,1fr);}
+            .steps{flex-wrap:wrap;gap:20px;}
+            .steps::before{display:none;}
+            .step{min-width:120px;}
+            footer{flex-direction:column;gap:12px;text-align:center;}
+        }
+        @media(max-width:540px){
+            h1{font-size:2.9rem;}
+            .features-grid{grid-template-columns:1fr;}
+            .hero-hand-stage{width:185px;height:245px;margin:12px auto;}
+            .hand-img{max-height:235px;}
+            .hand-ring-3{width:190px;height:190px;}
+            .stats{gap:24px;flex-wrap:wrap;}
+        }
+        @media(prefers-reduced-motion:reduce){
+            .ballot-card,.hero-hand-inner,.hand-glow,.hand-ring,.logo-emblem,.badge-dot{animation:none!important;}
+            .hand-ring{opacity:.28;transform:translate(-50%,-50%) scale(1);}
+            .reveal{opacity:1;transform:none;transition:none;}
+        }
     </style>
 </head>
 <body>
@@ -163,10 +231,12 @@
             <div class="logo-emblem">🗳</div>
             <div>
                 <div class="logo-text">VotePro</div>
-                <div class="logo-sub">Voting Demo</div>
+                <div class="logo-sub">Voting Platform</div>
             </div>
         </div>
-        <nav>
+        <nav style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <a href="results.html" class="nav-btn nav-ghost">View Results</a>
+            <a href="/admin-login.html" class="nav-btn nav-ghost" style="display:inline-flex;align-items:center;gap:6px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Admin Login</span></a>
             <a href="index.html" class="nav-btn nav-ghost">Login</a>
             <a href="register.html" class="nav-btn nav-solid">Register to Vote</a>
         </nav>
@@ -174,7 +244,7 @@
 
     <section class="hero">
         <div class="hero-left reveal">
-            <div class="badge"><span class="badge-dot"></span><span>Educational demo</span></div>
+            <div class="badge"><span class="badge-dot"></span><span>Election Management Platform</span></div>
             <h1>
                 <span class="line1">Your Voice.</span>
                 <span class="line2">Your Vote.</span>
@@ -189,54 +259,38 @@
             </div>
             <div class="stats">
                 <div class="stat-item">
-                    <div class="stat-num" data-target="3">0</div>
+                    <div class="stat-num" id="statCandidates" data-target="0">—</div>
                     <div class="stat-label">Candidates</div>
                 </div>
                 <div class="stat-item">
-                    <div class="stat-num" data-target="1">0</div>
+                    <div class="stat-num" id="statVotes" data-target="1">1</div>
                     <div class="stat-label">Vote Per Person</div>
                 </div>
                 <div class="stat-item">
-                    <div class="stat-num" data-target="18">0</div>
+                    <div class="stat-num" id="statMinAge" data-target="0">—</div>
                     <div class="stat-label">Min. Age</div>
                 </div>
+            </div>
+        </div>
+
+        <div class="hero-hand-stage reveal" id="heroHandStage" aria-hidden="true">
+            <div class="hero-hand-inner" id="heroHandInner">
+                <div class="hand-glow"></div>
+                <div class="hand-ring hand-ring-1"></div>
+                <div class="hand-ring hand-ring-2"></div>
+                <div class="hand-ring hand-ring-3"></div>
+                <img src="assets/inked-finger.png" alt="" class="hand-img" width="405" height="540" decoding="async"/>
             </div>
         </div>
 
         <div class="hero-right reveal">
             <div class="ballot-card">
                 <div class="ballot-header">
-                    <div class="ballot-title">🗳 Official Ballot</div>
-                    <div class="ballot-sub">PREVIEW — Select your candidate below</div>
+                    <div class="ballot-title" id="ballotTitle">🗳 Official Ballot</div>
+                    <div class="ballot-sub" id="ballotSub">Synchronizing current election...</div>
                 </div>
-                <div class="ballot-body">
-                    <div class="candidate-row">
-                        <div class="c-symbol c-s1">☉</div>
-                        <div class="c-info">
-                            <div class="c-name">Candidate A</div>
-                            <div class="c-party">United Progress Party</div>
-                        </div>
-                        <div class="c-radio"></div>
-                    </div>
-                    <div class="candidate-row">
-                        <div class="c-symbol c-s2">🌳</div>
-                        <div class="c-info">
-                            <div class="c-name">Candidate B</div>
-                            <div class="c-party">Green Alliance</div>
-                        </div>
-                        <div class="c-radio"></div>
-                    </div>
-                    <div class="candidate-row">
-                        <div class="c-symbol c-s3">★</div>
-                        <div class="c-info">
-                            <div class="c-name">Candidate C</div>
-                            <div class="c-party">National Forward</div>
-                        </div>
-                        <div class="c-radio"></div>
-                    </div>
-                    <div class="secure-badge">
-                        <span>🔐 Demo ballot &nbsp;·&nbsp; One vote per voter &nbsp;·&nbsp; 18+ age check</span>
-                    </div>
+                <div class="ballot-body" id="ballotBody">
+                    <div style="padding:28px 12px;text-align:center;color:rgba(245,240,232,.5);font-size:.86rem;">Loading official ballot preview...</div>
                 </div>
             </div>
         </div>
@@ -288,7 +342,7 @@
     <footer>
         <div class="footer-copy">© VotePro Voting Demo. All rights reserved.</div>
         <div class="footer-links">
-            <a href="register.html">Register</a> <a href="index.html">Login</a>
+            <a href="results.html">View Results</a> <a href="register.html">Register</a> <a href="index.html">Login</a> <a href="admin-login.html">Admin Console</a>
         </div>
     </footer>
 
@@ -363,21 +417,178 @@
     // Trigger hero immediately
     setTimeout(()=>document.querySelectorAll('.hero .reveal').forEach(el=>el.classList.add('visible')),100);
 
-    // ── COUNT-UP STATS ──
-    function countUp(el,target,suffix=''){
+    // ── DYNAMIC OFFICIAL BALLOT PREVIEW & STATS ──
+    function escHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function fmtIst(v){
+        if(!v)return '—';
+        const s=String(v).trim();
+        const iso=/[Zz]|[+-]\d{2}:?\d{2}$/.test(s)?s:(s.length===16?s+':00+05:30':s+'+05:30');
+        const d=new Date(iso);
+        if(isNaN(d.getTime()))return s;
+        return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(d)+' IST';
+    }
+    function countUp(el,target){
+        if(!el)return;
+        if(target===null||target===undefined||isNaN(target)){el.textContent='—';return;}
+        const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if(reduced||target<=0){el.textContent=String(target);return;}
         let current=0;
-        const step=Math.ceil(target/40);
+        const step=Math.max(1,Math.ceil(target/25));
         const interval=setInterval(()=>{
             current=Math.min(current+step,target);
-            el.textContent=current+(suffix||'');
+            el.textContent=String(current);
             if(current>=target)clearInterval(interval);
-        },40);
+        },25);
     }
-    setTimeout(()=>{
-        document.querySelectorAll('.stat-num').forEach(el=>{
-            countUp(el,parseInt(el.dataset.target));
-        });
-    },600);
+
+    let previewLoadSeq=0;
+    let previewAbort=null;
+    let lastPreviewSig='';
+    let lastStatsSig='';
+    let previewCountdownTimer=null;
+
+    function startPreviewCountdown(secs,elId){
+        if(previewCountdownTimer)clearInterval(previewCountdownTimer);
+        const el=document.getElementById(elId);
+        if(!el||secs==null||secs<=0)return;
+        const fmt=s=>{
+            const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;
+            return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+        };
+        el.textContent=fmt(secs);
+        previewCountdownTimer=setInterval(()=>{
+            secs=Math.max(0,secs-1);
+            el.textContent=fmt(secs);
+            if(secs===0){clearInterval(previewCountdownTimer);loadPublicPreview(true);}
+        },1000);
+    }
+
+    function updateStats(candCount,votesPerPerson,minAge){
+        const sig=JSON.stringify([candCount,votesPerPerson,minAge]);
+        if(sig===lastStatsSig)return;
+        lastStatsSig=sig;
+        countUp(document.getElementById('statCandidates'),candCount);
+        countUp(document.getElementById('statVotes'),votesPerPerson??1);
+        countUp(document.getElementById('statMinAge'),minAge);
+    }
+
+    function renderNeutralPreview(){
+        updateStats(null,1,null);
+        document.getElementById('ballotTitle').textContent='🗳 Official Ballot';
+        document.getElementById('ballotSub').textContent='No Active Election';
+        document.getElementById('ballotBody').innerHTML=`
+            <div style="padding:26px 12px;text-align:center;">
+                <div style="font-family:'Playfair Display',serif;font-size:1.15rem;color:var(--gold2);margin-bottom:8px;">No Active Election</div>
+                <div style="font-size:.82rem;color:rgba(245,240,232,.55);line-height:1.6;">The ballot will become available when the next authorized election begins.</div>
+            </div>
+            <div class="secure-badge"><span>🔐 One vote per voter &nbsp;·&nbsp; Electoral roll verified</span></div>`;
+    }
+
+    async function loadPublicPreview(force=false){
+        const seq=++previewLoadSeq;
+        if(previewAbort)previewAbort.abort();
+        previewAbort=new AbortController();
+        try{
+            const res=await fetch('/api/public/ballot-preview',{cache:'no-store',signal:previewAbort.signal});
+            if(!res.ok||seq!==previewLoadSeq){if(!res.ok&&!lastPreviewSig)renderNeutralPreview();return;}
+            const d=await res.json();
+            if(seq!==previewLoadSeq)return;
+
+            const sig=JSON.stringify([d.electionId,d.status,d.title,d.candidateCount,d.minAge,d.resultsVisible,(d.candidates||[]).map(c=>c.candidateId+':'+c.name+':'+(c.symbolName||''))]);
+            if(!force&&sig===lastPreviewSig)return;
+            lastPreviewSig=sig;
+
+            if(previewCountdownTimer){clearInterval(previewCountdownTimer);previewCountdownTimer=null;}
+            const titleEl=document.getElementById('ballotTitle');
+            const subEl=document.getElementById('ballotSub');
+            const bodyEl=document.getElementById('ballotBody');
+
+            if(d.status==='OPEN'){
+                updateStats(d.candidateCount,d.votesPerPerson,d.minAge);
+                titleEl.textContent='🗳 '+(d.title||'Official Ballot');
+                subEl.textContent=`OPEN · ${d.candidateCount} Candidate${d.candidateCount===1?'':'s'} · Read-only preview`;
+                const list=Array.isArray(d.candidates)?d.candidates:[];
+                const rowsHtml=list.length
+                    ? `<div class="ballot-list-scroll">${list.map((c,i)=>{
+                        const sym=c.symbolImage?`<img src="${escHtml(c.symbolImage)}" alt=""/>`:(c.symbolSvg||'✦');
+                        const cls=['c-s1','c-s2','c-s3'][i%3];
+                        return `<div class="candidate-row">
+                            <div class="c-symbol ${cls}">${sym}</div>
+                            <div class="c-info"><div class="c-name">${escHtml(c.name)}</div><div class="c-party">${escHtml(c.party)}</div></div>
+                            <div class="c-radio" aria-hidden="true"></div>
+                        </div>`;
+                    }).join('')}</div>`
+                    : '<div style="padding:20px 10px;text-align:center;color:rgba(245,240,232,.5);font-size:.84rem;">No active candidates configured.</div>';
+                bodyEl.innerHTML=`${rowsHtml}
+                    <div class="secure-badge" style="justify-content:space-between;flex-wrap:wrap;">
+                        <span>🔐 One vote per voter · ${escHtml(d.minAge ?? 18)}+ age check</span>
+                        <a href="index.html" style="color:var(--gold2);font-size:.75rem;text-decoration:none;font-weight:600;">Sign in to vote →</a>
+                    </div>`;
+            }else if(d.status==='SCHEDULED'){
+                updateStats(d.candidateCount,d.votesPerPerson,d.minAge);
+                titleEl.textContent='🗳 '+(d.title||'Scheduled Election');
+                subEl.textContent='SCHEDULED · Opens '+fmtIst(d.opensAt);
+                bodyEl.innerHTML=`
+                    <div style="padding:24px 12px;text-align:center;">
+                        <div style="font-size:.72rem;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold);margin-bottom:6px;">Polling Opens In</div>
+                        <div id="previewCountdown" style="font-family:'Courier Prime',monospace;font-size:1.55rem;color:var(--gold2);margin-bottom:10px;">—</div>
+                        <div style="font-size:.82rem;color:rgba(245,240,232,.55);">${d.candidateCount} candidate(s) configured · Voting is not open yet.</div>
+                    </div>
+                    <div class="secure-badge"><span>🔐 One vote per voter · ${escHtml(d.minAge ?? 18)}+ age check</span></div>`;
+                startPreviewCountdown(d.countdownSeconds,'previewCountdown');
+            }else if(d.status==='CLOSED'){
+                updateStats(0,d.votesPerPerson,d.minAge);
+                titleEl.textContent='🗳 '+(d.title||'Official Ballot');
+                subEl.textContent='POLLING CLOSED';
+                bodyEl.innerHTML=`
+                    <div style="padding:26px 12px;text-align:center;">
+                        <div style="font-family:'Playfair Display',serif;font-size:1.15rem;color:var(--gold2);margin-bottom:8px;">Polling Closed</div>
+                        <div style="font-size:.82rem;color:rgba(245,240,232,.55);line-height:1.6;">Voting has ended. Results are pending official administrator declaration.</div>
+                    </div>
+                    <div class="secure-badge"><span>🔐 Ballots sealed · Pending result declaration</span></div>`;
+            }else if(d.status==='RESULTS_DECLARED'){
+                updateStats(0,d.votesPerPerson,d.minAge);
+                titleEl.textContent='🗳 '+(d.title||'Official Ballot');
+                subEl.textContent='RESULTS DECLARED';
+                bodyEl.innerHTML=`
+                    <div style="padding:24px 12px;text-align:center;">
+                        <div style="font-family:'Playfair Display',serif;font-size:1.15rem;color:var(--green);margin-bottom:8px;">Election Concluded</div>
+                        <div style="font-size:.82rem;color:rgba(245,240,232,.58);margin-bottom:14px;">${d.resultsVisible?'Official results have been published.':'Official results are restricted to authorized administrators.'}</div>
+                        ${d.resultsVisible&&d.resultsUrl?`<a href="${escHtml(d.resultsUrl)}" class="nav-btn nav-solid" style="display:inline-block;padding:9px 20px;">View Official Results →</a>`:''}
+                    </div>
+                    <div class="secure-badge"><span>🔐 Polling closed · Official records preserved</span></div>`;
+            }else if(d.status==='CANCELLED'){
+                updateStats(0,d.votesPerPerson,d.minAge);
+                titleEl.textContent='🗳 '+(d.title||'Official Ballot');
+                subEl.textContent='ELECTION CANCELLED';
+                bodyEl.innerHTML=`
+                    <div style="padding:26px 12px;text-align:center;">
+                        <div style="font-family:'Playfair Display',serif;font-size:1.15rem;color:#ef4444;margin-bottom:8px;">Election Cancelled</div>
+                        <div style="font-size:.82rem;color:rgba(245,240,232,.58);line-height:1.6;">This election has been cancelled by the administrator. Voting is no longer available.</div>
+                    </div>
+                    <div class="secure-badge"><span>🔐 Voting disabled · Cancelled by administrator</span></div>`;
+            }else{
+                renderNeutralPreview();
+            }
+        }catch{
+            if(!lastPreviewSig)renderNeutralPreview();
+        }
+    }
+
+    loadPublicPreview(true);
+    setInterval(()=>loadPublicPreview(false),12000);
+
+    // ── RESTRAINED DESKTOP MOUSE PARALLAX FOR INKED FINGER ──
+    const handStage=document.getElementById('heroHandStage');
+    const prefersReduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer=window.matchMedia&&window.matchMedia('(pointer: fine)').matches;
+    if(handStage&&finePointer&&!prefersReduced){
+        window.addEventListener('mousemove',e=>{
+            const dx=((e.clientX/window.innerWidth)-0.5)*10;
+            const dy=((e.clientY/window.innerHeight)-0.5)*8;
+            handStage.style.transform=`translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0)`;
+        },{passive:true});
+    }
 </script>
 </body>
 </html>

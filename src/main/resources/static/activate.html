@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VotePro — Voter Account Activation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root{--gold:#C9A84C;--gold2:#E8CC7D;--bg:#0B0C10;--card:#14161D;--border:rgba(201,168,76,0.22);--text:#F5F0E8;--muted:rgba(245,240,232,0.58);--red:#E74C3C;--green:#2ECC71;}
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{min-height:100vh;background:radial-gradient(circle at top,#191C26 0%,#0B0C10 65%);color:var(--text);font-family:'DM Sans',sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;}
+    .card{width:100%;max-width:460px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:30px;box-shadow:0 24px 60px rgba(0,0,0,.55);}
+    h1{font-family:'Playfair Display',serif;font-size:1.7rem;color:var(--gold2);margin-bottom:6px;}
+    .sub{font-size:.86rem;color:var(--muted);margin-bottom:20px;line-height:1.5;}
+    .field{margin-bottom:14px;}
+    label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:6px;}
+    input{width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--border);background:#0E1016;color:var(--text);font-size:.92rem;}
+    input:focus{outline:none;border-color:var(--gold);}
+    .btn{width:100%;padding:12px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0B0C10;font-weight:700;cursor:pointer;font-size:.95rem;margin-top:6px;}
+    .btn:disabled{opacity:.6;cursor:not-allowed;}
+    .msg{margin-top:14px;padding:10px 12px;border-radius:10px;font-size:.84rem;display:none;}
+    .msg.err{display:block;background:rgba(231,76,60,.12);border:1px solid rgba(231,76,60,.4);color:#ff8f83;}
+    .msg.ok{display:block;background:rgba(46,204,113,.12);border:1px solid rgba(46,204,113,.4);color:var(--green);}
+    .links{margin-top:16px;text-align:center;font-size:.84rem;}
+    a{color:var(--gold2);text-decoration:none;}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Voter Account Activation</h1>
+    <p class="sub">Verify your synthetic Voter ID and 12-digit Aadhaar ID, then set your personal password to activate sign-in.</p>
+    <form id="actForm">
+      <div class="field"><label for="actVoterId">Voter ID (e.g. ABC1234567)</label><input id="actVoterId" type="text" maxlength="10" required autocomplete="off"/></div>
+      <div class="field"><label for="actAadhar">12-Digit Synthetic Aadhaar</label><input id="actAadhar" type="text" maxlength="12" inputmode="numeric" required autocomplete="off"/></div>
+      <div class="field"><label for="actPw">New Password (8–128 chars)</label><input id="actPw" type="password" minlength="8" maxlength="128" required autocomplete="new-password"/></div>
+      <div class="field"><label for="actConfirm">Confirm Password</label><input id="actConfirm" type="password" minlength="8" maxlength="128" required autocomplete="new-password"/></div>
+      <button type="submit" class="btn" id="actBtn">Set Password &amp; Activate</button>
+    </form>
+    <div id="actMsg" class="msg"></div>
+    <div class="links"><a href="index.html">← Go to Voter Sign In</a></div>
+  </div>
+  <script>
+    const token = new URLSearchParams(location.search).get('token') || '';
+    document.getElementById('actForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const msg = document.getElementById('actMsg');
+      const btn = document.getElementById('actBtn');
+      msg.className = 'msg';
+      if (!token) { msg.textContent = 'Missing activation token in URL.'; msg.className = 'msg err'; return; }
+      btn.disabled = true; btn.textContent = 'Activating...';
+      try {
+        const res = await fetch('/api/activate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            token,
+            voterId: document.getElementById('actVoterId').value.trim().toUpperCase(),
+            aadharId: document.getElementById('actAadhar').value.trim(),
+            password: document.getElementById('actPw').value,
+            confirmPassword: document.getElementById('actConfirm').value
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Activation failed.');
+        msg.textContent = data.message || 'Account activated! Redirecting to sign in...';
+        msg.className = 'msg ok';
+        setTimeout(() => location.href = 'index.html', 1500);
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = 'msg err';
+        btn.disabled = false; btn.textContent = 'Set Password & Activate';
+      }
+    });
+  </script>
+</body>
+</html>

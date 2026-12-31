@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VotePro — Administrator Sign In</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    :root{--gold:#C9A84C;--gold2:#F0D080;--dark:#080C14;--dark2:#0E1420;--white:#F5F0E8;--green:#2ECC71;--red:#E74C3C;--blue:#4A90E2;}
+    body{background:var(--dark);font-family:'DM Sans',sans-serif;color:var(--white);min-height:100vh;display:flex;}
+
+    .left-deco{width:44%;background:linear-gradient(145deg,var(--dark2),#0a1020);border-right:1px solid rgba(201,168,76,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px;position:relative;overflow:hidden;}
+    .left-deco::before{content:'';position:absolute;width:580px;height:580px;border-radius:50%;border:1px solid rgba(201,168,76,.06);top:50%;left:50%;transform:translate(-50%,-50%);}
+    .left-deco::after{content:'';position:absolute;width:380px;height:380px;border-radius:50%;border:1px solid rgba(201,168,76,.09);top:50%;left:50%;transform:translate(-50%,-50%);}
+    .deco-inner{position:relative;z-index:2;text-align:center;max-width:340px;}
+    .deco-emblem{width:110px;height:110px;border:2px solid rgba(201,168,76,.45);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:3rem;margin:0 auto 28px;background:rgba(201,168,76,.06);animation:pulseGlow 3s ease-in-out infinite;}
+    @keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(201,168,76,.2);}50%{box-shadow:0 0 0 18px rgba(201,168,76,0);}}
+    .deco-title{font-family:'Playfair Display',serif;font-size:2rem;margin-bottom:12px;line-height:1.2;}
+    .deco-sub{font-size:.86rem;color:rgba(245,240,232,.48);line-height:1.7;margin-bottom:32px;}
+    .active-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.28);border-radius:20px;padding:7px 16px;}
+    .active-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:blink 1.5s ease-in-out infinite;}
+    @keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+    .active-badge span{font-size:.74rem;color:var(--gold);letter-spacing:1.2px;text-transform:uppercase;font-weight:600;}
+    .security-points{margin-top:40px;display:flex;flex-direction:column;gap:12px;text-align:left;}
+    .sec-point{display:flex;align-items:center;gap:12px;padding:11px 14px;background:rgba(245,240,232,.02);border:1px solid rgba(245,240,232,.07);border-radius:8px;}
+    .sec-icon{font-size:1.05rem;}
+    .sec-text{font-size:.79rem;color:rgba(245,240,232,.55);line-height:1.45;}
+
+    .right-panel{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 32px;}
+    .login-box{width:100%;max-width:420px;}
+    .login-logo{display:flex;align-items:center;gap:10px;margin-bottom:40px;}
+    .login-logo-icon{width:36px;height:36px;border:2px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;}
+    .login-logo-name{font-family:'Playfair Display',serif;font-size:1.2rem;background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .login-logo-tag{font-size:.68rem;letter-spacing:2px;text-transform:uppercase;color:rgba(245,240,232,.4);margin-left:auto;border:1px solid rgba(201,168,76,.25);padding:3px 9px;border-radius:12px;}
+    .login-title{font-family:'Playfair Display',serif;font-size:2.1rem;margin-bottom:8px;}
+    .login-sub{font-size:.86rem;color:rgba(245,240,232,.45);margin-bottom:28px;}
+
+    .form-group{margin-bottom:18px;}
+    label{display:block;font-size:.74rem;color:rgba(245,240,232,.5);letter-spacing:.9px;text-transform:uppercase;margin-bottom:8px;}
+    .input-wrap{position:relative;}
+    input{width:100%;padding:13px 16px;background:rgba(245,240,232,.04);border:1px solid rgba(245,240,232,.12);border-radius:6px;color:var(--white);font-family:'DM Sans',sans-serif;font-size:.92rem;outline:none;transition:all .25s;}
+    input:focus{border-color:rgba(201,168,76,.55);background:rgba(201,168,76,.04);box-shadow:0 0 0 3px rgba(201,168,76,.09);}
+    input::placeholder{color:rgba(245,240,232,.22);}
+    .eye-btn{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1rem;color:rgba(245,240,232,.35);}
+    .eye-btn:hover{color:var(--gold);}
+
+    .banner{border-radius:6px;padding:12px 15px;margin-bottom:18px;font-size:.84rem;display:none;align-items:center;gap:8px;line-height:1.45;}
+    .banner.show{display:flex;}
+    .banner.error{background:rgba(231,76,60,.09);border:1px solid rgba(231,76,60,.3);color:var(--red);}
+    .banner.info{background:rgba(201,168,76,.09);border:1px solid rgba(201,168,76,.3);color:var(--gold2);}
+
+    .submit-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--dark);font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:700;border:none;border-radius:6px;cursor:pointer;transition:all .25s;letter-spacing:.4px;margin-top:6px;}
+    .submit-btn:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(201,168,76,.28);}
+    .submit-btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+
+    .link-btn{background:none;border:none;color:var(--gold);font-size:.82rem;cursor:pointer;padding:4px 0;margin-top:12px;display:inline-block;}
+    .link-btn:hover{text-decoration:underline;}
+    .home-link{display:block;text-align:center;margin-top:24px;font-size:.82rem;color:rgba(245,240,232,.38);text-decoration:none;}
+    .home-link:hover{color:var(--gold);}
+
+    .hidden{display:none!important;}
+    @media(max-width:900px){.left-deco{display:none;}.right-panel{padding:36px 20px;}}
+  </style>
+</head>
+<body>
+<div class="left-deco">
+  <div class="deco-inner">
+    <div class="deco-emblem">🛡</div>
+    <div class="deco-title">Election Control<br/>&amp; Governance</div>
+    <div class="deco-sub">Restricted administrator portal for managing elections, candidates, symbol allocations, eligibility and result publication.</div>
+    <div class="active-badge"><span class="active-dot"></span><span>Role-Based Access Control</span></div>
+    <div class="security-points">
+      <div class="sec-point"><span class="sec-icon">🔐</span><span class="sec-text">Salted PBKDF2-HMAC-SHA256 &amp; TOTP 2FA protection</span></div>
+      <div class="sec-point"><span class="sec-icon">📜</span><span class="sec-text">Immutable administrative audit trail &amp; re-authentication</span></div>
+      <div class="sec-point"><span class="sec-icon">⚖️</span><span class="sec-text">Ballot choices remain separated from voter identities</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="right-panel">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">🗳</div>
+      <div class="login-logo-name">VotePro</div>
+      <span class="login-logo-tag">Admin Portal</span>
+    </div>
+
+    <div id="credentialsStep">
+      <div class="login-title">Administrator Sign In</div>
+      <div class="login-sub">Sign in with your administrator credentials.</div>
+      <div class="banner error" id="errBanner"></div>
+      <div class="banner info" id="bootstrapBanner"></div>
+
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" autocomplete="username" placeholder="Administrator username"/>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="input-wrap">
+          <input type="password" id="password" autocomplete="current-password" placeholder="Administrator password" onkeydown="if(event.key==='Enter')submitLogin()"/>
+          <button class="eye-btn" type="button" onclick="togglePw()">👁</button>
+        </div>
+      </div>
+      <button class="submit-btn" id="loginBtn" onclick="submitLogin()">Sign In to Console →</button>
+    </div>
+
+    <div id="twoFactorStep" class="hidden">
+      <div class="login-title">Two-Factor Check</div>
+      <div class="login-sub">Enter the 6-digit TOTP code from your authenticator app, or use a one-time recovery code.</div>
+      <div class="banner error" id="err2faBanner"></div>
+
+      <div class="form-group" id="totpGroup">
+        <label for="totpCode">6-Digit Authenticator Code</label>
+        <input type="text" id="totpCode" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="000000" style="font-family:'Courier Prime',monospace;letter-spacing:4px;font-size:1.1rem;" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" onkeydown="if(event.key==='Enter')submit2fa()"/>
+      </div>
+      <div class="form-group hidden" id="recoveryGroup">
+        <label for="recoveryCode">One-Time Recovery Code</label>
+        <input type="text" id="recoveryCode" maxlength="12" placeholder="XXXX-XXXX" style="font-family:'Courier Prime',monospace;letter-spacing:2px;" onkeydown="if(event.key==='Enter')submit2fa()"/>
+      </div>
+      <button class="submit-btn" id="verify2faBtn" onclick="submit2fa()">Verify &amp; Continue →</button>
+      <button class="link-btn" type="button" id="toggleRecoveryBtn" onclick="toggleRecovery()">Use a recovery code instead</button>
+    </div>
+
+    <a href="home.html" class="home-link">← Return to Voter Home</a>
+  </div>
+</div>
+
+<script>
+  let csrfToken = '';
+  let usingRecovery = false;
+
+  async function init() {
+    try {
+      const res = await fetch('/api/admin/auth/me', { cache: 'no-store' });
+      const data = await res.json();
+      csrfToken = data.csrfToken || '';
+      if (data.authenticated) {
+        location.replace('admin.html');
+        return;
+      }
+      if (data.pendingTwoFactor) {
+        show2faStep();
+      }
+      if (data.hasAdminAccounts === false) {
+        const b = document.getElementById('bootstrapBanner');
+        b.textContent = 'No administrator account is provisioned yet. Set VOTEPRO_ADMIN_USERNAME and VOTEPRO_ADMIN_PASSWORD in your local environment and restart.';
+        b.classList.add('show');
+      }
+    } catch {}
+  }
+  init();
+
+  function togglePw() {
+    const inp = document.getElementById('password');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  }
+
+  function show2faStep() {
+    document.getElementById('credentialsStep').classList.add('hidden');
+    document.getElementById('twoFactorStep').classList.remove('hidden');
+    document.getElementById('totpCode').focus();
+  }
+
+  function toggleRecovery() {
+    usingRecovery = !usingRecovery;
+    document.getElementById('totpGroup').classList.toggle('hidden', usingRecovery);
+    document.getElementById('recoveryGroup').classList.toggle('hidden', !usingRecovery);
+    document.getElementById('toggleRecoveryBtn').textContent = usingRecovery
+      ? 'Use 6-digit authenticator code instead'
+      : 'Use a recovery code instead';
+  }
+
+  function showErr(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = '⚠ ' + msg;
+    el.classList.add('show');
+  }
+
+  async function submitLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const btn = document.getElementById('loginBtn');
+    document.getElementById('errBanner').classList.remove('show');
+    if (!username || !password) return showErr('errBanner', 'Enter both username and password.');
+    btn.disabled = true; btn.textContent = 'Authenticating...';
+    try {
+      const res = await fetch('/api/admin/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (data.csrfToken) csrfToken = data.csrfToken;
+      if (res.ok) {
+        if (data.requiresTwoFactor) {
+          show2faStep();
+        } else {
+          location.replace('admin.html');
+        }
+      } else {
+        showErr('errBanner', data.message || 'Authentication failed.');
+      }
+    } catch {
+      showErr('errBanner', 'Unable to reach server.');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Sign In to Console →';
+    }
+  }
+
+  async function submit2fa() {
+    const code = usingRecovery ? null : document.getElementById('totpCode').value.trim();
+    const recoveryCode = usingRecovery ? document.getElementById('recoveryCode').value.trim() : null;
+    const btn = document.getElementById('verify2faBtn');
+    document.getElementById('err2faBanner').classList.remove('show');
+    if (!usingRecovery && !/^\d{6}$/.test(code || '')) {
+      return showErr('err2faBanner', 'Enter a valid 6-digit verification code.');
+    }
+    if (usingRecovery && !recoveryCode) {
+      return showErr('err2faBanner', 'Enter a one-time recovery code.');
+    }
+    btn.disabled = true; btn.textContent = 'Verifying...';
+    try {
+      const res = await fetch('/api/admin/auth/2fa/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        body: JSON.stringify({ code, recoveryCode })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        location.replace('admin.html');
+      } else {
+        showErr('err2faBanner', data.message || 'Invalid verification code.');
+      }
+    } catch {
+      showErr('err2faBanner', 'Verification failed.');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Verify & Continue →';
+    }
+  }
+</script>
+</body>
+</html>
