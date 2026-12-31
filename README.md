@@ -250,7 +250,4 @@ voting-portal/
   - Automated CI pipeline integration for regression testing and dependency scanning.
 
 ---
-
-## 11. Author
-
-Developed by **[Varshini1106-s](https://github.com/Varshini1106-s)**.
+ 
