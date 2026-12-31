@@ -64,34 +64,34 @@ VotePro is implemented as a **modular monolithic Spring Boot application** with 
 
 ```mermaid
 flowchart TD
-    VoterUI["Voter Portal (home.html, index.html, register.html, vote.html, results.html)"]
-    AdminUI["Admin Console (admin-login.html, admin.html, admin.js, admin.css)"]
+    VoterUI["Voter Portal: home, index, register, vote, results"]
+    AdminUI["Admin Console: admin-login, admin"]
 
-    subgraph WebLayer["REST Controllers & Session Boundary"]
-        UserCtrl["UserController (/api/register, /api/login, /api/vote, /api/ballot)"]
-        PublicCtrl["PublicResultsController (/api/public/results, /api/public/ballot-preview)"]
-        AdminAuthCtrl["AdminAuthController (/api/admin/auth/*, 2FA, Re-Auth)"]
-        AdminMgmtCtrl["AdminManagementController (/api/admin/*)"]
+    subgraph WebLayer["REST Controllers and Session Boundary"]
+        UserCtrl["UserController: /api/register, /api/login, /api/vote, /api/ballot"]
+        PublicCtrl["PublicResultsController: /api/public/results, /api/public/ballot-preview"]
+        AdminAuthCtrl["AdminAuthController: /api/admin/auth, 2FA, Re-Auth"]
+        AdminMgmtCtrl["AdminManagementController: /api/admin"]
     end
 
-    subgraph SecurityLayer["Authentication, RBAC & Audit"]
-        AuthSvc["AdminAuthService & TotpService (PBKDF2, TOTP, Lockout, CSRF)"]
-        AuditSvc["AuditService (Immutable Audit Trail)"]
+    subgraph SecurityLayer["Authentication, RBAC and Audit"]
+        AuthSvc["AdminAuthService and TotpService: PBKDF2, TOTP, Lockout, CSRF"]
+        AuditSvc["AuditService: Immutable Audit Trail"]
     end
 
-    subgraph ServiceLayer["Business & Reporting Services"]
-        UserSvc["UserService (Voter Auth & Transactional Voting)"]
-        ElectionSvc["ElectionService (Lifecycle, Scheduler, Polling Extension, Cancellation)"]
-        RollSvc["ElectoralRollService & VoterManagementService"]
+    subgraph ServiceLayer["Business and Reporting Services"]
+        UserSvc["UserService: Voter Auth and Transactional Voting"]
+        ElectionSvc["ElectionService: Lifecycle, Scheduler, Extension, Cancellation"]
+        RollSvc["ElectoralRollService and VoterManagementService"]
         CandSvc["CandidateSymbolService"]
-        ReportSvc["ResultsAndReportsService, ComprehensiveReportService, VoterParticipationReportService, OpenBallotReportService"]
+        ReportSvc["Reporting Services: Results, Consolidated, Participation, OpenBallot"]
     end
 
     subgraph DataLayer["Spring Data JPA Repositories"]
-        Repos["UserRepository, AdminUserRepository, ElectionRepository, CandidateRepository, SymbolRepository, SymbolAllocationRepository, ElectionElectorRepository, VoterParticipationRepository, BallotRepository, PublishedResultRepository, AuditLogRepository, SystemSettingRepository"]
+        Repos["JPA Repositories: Users, Admins, Elections, Candidates, Symbols, Rolls, Ballots, Results, Audit"]
     end
 
-    MySQL[("MySQL 8.0 Database (InnoDB)")]
+    MySQL[("MySQL 8.0 InnoDB")]
 
     VoterUI --> UserCtrl
     VoterUI --> PublicCtrl
@@ -135,18 +135,17 @@ VotePro enforces a strict, database-backed election state machine evaluated in `
 
 ```mermaid
 stateDiagram-v2
-    [*] --> DRAFT: Create Election
-    DRAFT --> [*]: Delete Draft (unused only, typed DELETE + re-auth)
-    DRAFT --> SCHEDULED: Set IST Opening/Closing Windows
-    DRAFT --> OPEN: Manual Open Polling (readiness checks pass)
-    SCHEDULED --> OPEN: Automatic Scheduler or Manual Open
-    OPEN --> OPEN: Extend Polling Time (re-auth + reason)
-    OPEN --> CLOSED: Automatic Scheduler or Manual Close
-    CLOSED --> RESULTS_DECLARED: Publish Results (re-auth + immutable snapshot)
-    RESULTS_DECLARED --> ARCHIVED: Archive Election (read-only)
-
-    SCHEDULED --> CANCELLED: Cancel Election (re-auth + mandatory reason)
-    OPEN --> CANCELLED: Cancel Election (terminates voting, preserves ballots)
+    [*] --> DRAFT : Create Election
+    DRAFT --> [*] : Delete Unused Draft
+    DRAFT --> SCHEDULED : Set IST Schedule
+    DRAFT --> OPEN : Open Polling
+    SCHEDULED --> OPEN : Auto or Manual Open
+    OPEN --> OPEN : Extend Polling Time
+    OPEN --> CLOSED : Auto or Manual Close
+    CLOSED --> RESULTS_DECLARED : Publish Results
+    RESULTS_DECLARED --> ARCHIVED : Archive Election
+    SCHEDULED --> CANCELLED : Cancel Election
+    OPEN --> CANCELLED : Cancel Election
 ```
 
 - **Readiness Guards**: Opening an election requires valid IST schedules, at least 2 active candidates with valid symbol allocations, at least 1 approved elector on the electoral roll, and no conflicting open election.
